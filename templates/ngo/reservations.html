@@ -65,15 +65,10 @@
                             <span class="badge bg-primary rounded-pill"><i class="fa-solid fa-circle-dot fa-fade me-1"></i>In Transit</span>
                         </div>
                         <div class="d-grid gap-2">
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill flex-fill shadow-sm" data-bs-toggle="modal" data-bs-target="#receiveQrModal{{ reservation.id }}">
-                                    <i class="fa-solid fa-qrcode me-1"></i> Show Receiving QR
-                                </button>
-                                <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill flex-fill shadow-sm">
-                                    <i class="fa-solid fa-camera me-1"></i> Scan Volunteer QR
-                                </a>
-                            </div>
-                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill">
+                            <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill w-100 shadow-sm">
+                                <i class="fa-solid fa-camera me-1"></i> Scan Volunteer's QR (Receive Food)
+                            </a>
+                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill w-100">
                                 <i class="fa-solid fa-map-location-dot me-1"></i> Track Live Location
                             </a>
                         </div>

@@ -347,11 +347,8 @@
                                         </button>
                                     {% elif delivery.status == 'IN_TRANSIT' %}
                                         <button type="button" class="btn btn-sm btn-gradient rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModal{{ delivery.id }}" title="Present QR code to NGO upon arrival">
-                                            <i class="fa-solid fa-qrcode me-1"></i> Show Handover QR
+                                            <i class="fa-solid fa-qrcode me-1"></i> Show Delivery QR
                                         </button>
-                                        <a href="{% url 'delivery_qr_scanner' delivery.id %}" class="btn btn-sm btn-outline-success rounded-pill shadow-sm" title="Or scan NGO center receiving code">
-                                            <i class="fa-solid fa-camera me-1"></i> Scan NGO QR
-                                        </a>
                                     {% else %}
                                         <a href="{% url 'delivery_success' delivery.id %}" class="btn btn-sm btn-outline-success rounded-pill shadow-sm"><i class="fa-solid fa-award me-1"></i> View Certificate</a>
                                     {% endif %}
@@ -388,8 +385,18 @@
                     <img src="{% url 'serve_qr_code' delivery.donation.id %}" alt="QR Code" class="img-fluid" style="width: 220px; height: 220px; object-fit: contain;">
                 </div>
                 <h6 class="fw-bold text-dark mb-1">{{ delivery.donation.food_name }}</h6>
-                <small class="text-muted d-block mb-3">Delivering to: {{ delivery.donation.reservation.ngo.username }} Center</small>
-                <button type="button" class="btn btn-gradient rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <small class="text-muted d-block mb-3">Delivering to: <strong>{{ delivery.donation.reservation.ngo.username }} Center</strong></small>
+                
+                <div class="d-grid gap-2 pt-2 border-top">
+                    <form action="{% url 'delivery_qr_scanner' delivery.id %}" method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="qr_code_data" value="simulated">
+                        <button type="submit" class="btn btn-outline-success btn-sm rounded-pill w-100">
+                            <i class="fa-solid fa-circle-check me-1"></i> Verify Handover (Testing Fallback)
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-light btn-sm rounded-pill" data-bs-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>

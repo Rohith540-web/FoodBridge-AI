@@ -105,11 +105,8 @@
                                 <a href="{% url 'pickup_qr_scanner' current_delivery.id %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-qrcode me-2"></i>Scan Pickup QR</a>
                             {% elif current_delivery.status == 'IN_TRANSIT' %}
                                 <button type="button" class="btn btn-gradient rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModalHome">
-                                    <i class="fa-solid fa-qrcode me-2"></i>Show Handover QR
+                                    <i class="fa-solid fa-qrcode me-2"></i>Show Delivery QR
                                 </button>
-                                <a href="{% url 'delivery_qr_scanner' current_delivery.id %}" class="btn btn-outline-success rounded-pill px-4 shadow-sm">
-                                    <i class="fa-solid fa-camera me-2"></i>Scan NGO QR
-                                </a>
                             {% endif %}
                         </div>
                     </div>
@@ -131,8 +128,18 @@
                         <img src="{% url 'serve_qr_code' current_delivery.donation.id %}" alt="QR Code" class="img-fluid" style="width: 220px; height: 220px; object-fit: contain;">
                     </div>
                     <h6 class="fw-bold text-dark mb-1">{{ current_delivery.donation.food_name }}</h6>
-                    <small class="text-muted d-block mb-3">Delivering to: {{ current_delivery.donation.reservation.ngo.username }} Center</small>
-                    <button type="button" class="btn btn-gradient rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                    <small class="text-muted d-block mb-3">Delivering to: <strong>{{ current_delivery.donation.reservation.ngo.username }} Center</strong></small>
+                    
+                    <div class="d-grid gap-2 pt-2 border-top">
+                        <form action="{% url 'delivery_qr_scanner' current_delivery.id %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="qr_code_data" value="simulated">
+                            <button type="submit" class="btn btn-outline-success btn-sm rounded-pill w-100">
+                                <i class="fa-solid fa-circle-check me-1"></i> Verify Handover (Testing Fallback)
+                            </button>
+                        </form>
+                        <button type="button" class="btn btn-light btn-sm rounded-pill" data-bs-dismiss="modal">Close</button>
+                    </div>
                 </div>
             </div>
         </div>
