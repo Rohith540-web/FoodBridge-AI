@@ -205,7 +205,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h4 class="fw-bold mb-1">Available Food Rescues (Choose a Donation)</h4>
-                <p class="text-muted small mb-0">Inspect donor &amp; NGO locations, turn ON your live location, and claim your rescue task</p>
+                <p class="text-muted small mb-0">Inspect donor &amp; Food Recipient locations, turn ON your live location, and claim your rescue task</p>
             </div>
             {% if pending_reservations %}
             <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">
@@ -242,7 +242,7 @@
                                     <i class="fa-solid fa-location-dot text-danger me-2"></i><strong>Pickup:</strong> {{ reservation.donation.pickup_location }}
                                 </p>
                                 <p class="text-muted mb-1 text-truncate" title="{{ reservation.ngo.username }}">
-                                    <i class="fa-solid fa-building-ngo text-success me-2"></i><strong>Deliver To:</strong> NGO {{ reservation.ngo.username }}
+                                    <i class="fa-solid fa-hands-holding-child text-success me-2"></i><strong>Deliver To:</strong> {{ reservation.ngo.ngo_profile.organization_name|default:reservation.ngo.username }}
                                 </p>
                                 <p class="text-muted mb-0">
                                     <i class="fa-solid fa-clock text-warning me-2"></i><strong>Deadline:</strong> {{ reservation.donation.pickup_deadline|date:"M d, H:i" }}
@@ -280,11 +280,11 @@
                             <div class="col-12 mt-2">
                                 <div class="p-3 rounded-3 bg-white border border-primary border-opacity-50 shadow-sm">
                                     <div class="d-flex align-items-center mb-1">
-                                        <span class="badge bg-primary rounded-circle me-2 p-1"><i class="fa-solid fa-building-ngo"></i></span>
-                                        <strong class="text-primary small">2. NGO Drop-Off Location</strong>
+                                        <span class="badge bg-primary rounded-circle me-2 p-1"><i class="fa-solid fa-hands-holding-child"></i></span>
+                                        <strong class="text-primary small">2. Food Recipient Drop-Off Location</strong>
                                     </div>
                                     <div class="fw-semibold small text-dark">{{ reservation.ngo.ngo_profile.organization_name|default:reservation.ngo.username }}</div>
-                                    <div class="small text-muted mb-1"><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ reservation.ngo.address|default:"NGO Distribution Facility" }}</div>
+                                    <div class="small text-muted mb-1"><i class="fa-solid fa-location-dot text-primary me-1"></i>{{ reservation.ngo.address|default:"Distribution Facility" }}</div>
                                     {% if reservation.ngo.phone_number %}
                                     <div class="small text-muted"><i class="fa-solid fa-phone me-1"></i>{{ reservation.ngo.phone_number }}</div>
                                     {% endif %}
@@ -321,7 +321,7 @@
                             <div class="d-flex justify-content-end mb-1">
                                 <span class="small text-muted" style="font-size: 0.72rem;">
                                     <i class="fa-solid fa-circle text-success me-1"></i>Donor &nbsp;
-                                    <i class="fa-solid fa-circle text-primary me-1"></i>NGO &nbsp;
+                                    <i class="fa-solid fa-circle text-primary me-1"></i>Recipient &nbsp;
                                     <i class="fa-solid fa-circle text-warning me-1"></i>You
                                 </span>
                             </div>
@@ -356,7 +356,7 @@
                                         </div>
                                         <div class="col-4">
                                             <div class="bg-light p-2 rounded-2 border">
-                                                <span class="text-muted d-block" style="font-size: 0.7rem;">Donor ➡️ NGO</span>
+                                                <span class="text-muted d-block" style="font-size: 0.7rem;">Donor ➡️ Recipient</span>
                                                 <strong class="text-success" id="distNgoText{{ reservation.id }}">-- km</strong>
                                             </div>
                                         </div>
@@ -396,7 +396,7 @@
             <div class="col-12 text-center text-muted p-5 bg-white rounded-4 shadow-sm border border-light">
                 <i class="fa-solid fa-check-circle fs-1 mb-3 text-success opacity-75"></i>
                 <h5 class="fw-bold">All caught up!</h5>
-                <p class="mb-0">There are no pending reservations waiting for a volunteer right now. When NGOs reserve food, new rescue tasks will appear here for you to choose!</p>
+                <p class="mb-0">There are no pending reservations waiting for a volunteer right now. When Food Recipients reserve food, new rescue tasks will appear here for you to choose!</p>
             </div>
             {% endfor %}
         </div>
@@ -439,7 +439,7 @@
                             </td>
                             <td class="py-3">
                                 <div class="small mb-1"><span class="text-muted">From:</span> {{ delivery.donation.pickup_location|truncatechars:20 }}</div>
-                                <div class="small"><span class="text-muted">To:</span> NGO Center</div>
+                                <div class="small"><span class="text-muted">To:</span> {{ delivery.donation.reservation.ngo.ngo_profile.organization_name|default:delivery.donation.reservation.ngo.username|default:"Recipient Center" }}</div>
                             </td>
                             <td class="py-3">
                                 <span class="badge {% if delivery.status == 'ASSIGNED' %}bg-secondary{% elif delivery.status == 'IN_TRANSIT' %}bg-info text-dark{% elif delivery.status == 'DELIVERED' %}bg-success{% endif %} rounded-pill px-3 py-2">
@@ -458,7 +458,7 @@
                                             <i class="fa-solid fa-xmark me-1"></i> Cancel
                                         </button>
                                     {% elif delivery.status == 'IN_TRANSIT' %}
-                                        <button type="button" class="btn btn-sm btn-gradient rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModal{{ delivery.id }}" title="Present QR code to NGO upon arrival">
+                                        <button type="button" class="btn btn-sm btn-gradient rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModal{{ delivery.id }}" title="Present QR code to Food Recipient upon arrival">
                                             <i class="fa-solid fa-qrcode me-1"></i> Show Delivery QR
                                         </button>
                                     {% else %}
@@ -492,12 +492,12 @@
                     <h5 class="modal-title fw-bold text-primary mb-0"><i class="fa-solid fa-qrcode me-2"></i>Delivery Handover QR</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <p class="text-muted small mb-3">Present this QR code to the NGO staff upon arrival to verify food handover.</p>
+                <p class="text-muted small mb-3">Present this QR code to the Food Recipient staff upon arrival to verify food handover.</p>
                 <div class="bg-white p-3 rounded-4 shadow-sm border d-inline-block mx-auto mb-3">
                     <img src="{% url 'serve_qr_code' delivery.donation.id %}" alt="QR Code" class="img-fluid" style="width: 220px; height: 220px; object-fit: contain;">
                 </div>
                 <h6 class="fw-bold text-dark mb-1">{{ delivery.donation.food_name }}</h6>
-                <small class="text-muted d-block mb-3">Delivering to: <strong>{{ delivery.donation.reservation.ngo.username }} Center</strong></small>
+                <small class="text-muted d-block mb-3">Delivering to: <strong>{{ delivery.donation.reservation.ngo.ngo_profile.organization_name|default:delivery.donation.reservation.ngo.username }} Center</strong></small>
                 
                 <div class="d-grid gap-2 pt-2 border-top">
                     <form action="{% url 'delivery_qr_scanner' delivery.id %}" method="post">
