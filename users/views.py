@@ -39,11 +39,17 @@ def register_view(request):
             if user.role == 'DONOR':
                 DonorProfile.objects.create(user=user)
             elif user.role == 'NGO':
-                org_name = (user.first_name + " NGO") if user.first_name else user.username
+                org_name = request.POST.get('organization_name', '').strip()
+                if not org_name:
+                    org_name = (user.first_name + " Organisation") if user.first_name else user.username
+                recipient_type = request.POST.get('recipient_type', 'NGO')
+                num_beneficiaries = int(request.POST.get('num_beneficiaries', 0) or 0)
                 NgoProfile.objects.create(
                     user=user,
                     organization_name=org_name,
-                    registration_number="PENDING"
+                    registration_number=request.POST.get('registration_number', 'PENDING') or 'PENDING',
+                    recipient_type=recipient_type,
+                    num_beneficiaries=num_beneficiaries,
                 )
             elif user.role == 'VOLUNTEER':
                 VolunteerProfile.objects.create(user=user)

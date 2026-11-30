@@ -19,7 +19,7 @@
                             {% if u.role == 'DONOR' %}
                                 <i class="fa-solid fa-hand-holding-heart fs-5"></i>
                             {% elif u.role == 'NGO' %}
-                                <i class="fa-solid fa-building-ngo fs-5"></i>
+                                <i class="fa-solid fa-hands-holding-child fs-5"></i>
                             {% elif u.role == 'VOLUNTEER' %}
                                 <i class="fa-solid fa-motorcycle fs-5"></i>
                             {% else %}
@@ -29,7 +29,13 @@
                         <div>
                             <div class="d-flex align-items-center gap-2">
                                 <h6 class="fw-bold mb-0 text-dark">{{ u.username }}</h6>
-                                <span class="badge bg-{{ role_color }} bg-opacity-10 text-{{ role_color }} rounded-pill" style="font-size: 0.68rem;">{{ u.role }}</span>
+                                <span class="badge bg-{{ role_color }} bg-opacity-10 text-{{ role_color }} rounded-pill" style="font-size: 0.68rem;">
+                                    {% if u.role == 'NGO' and u.ngo_profile %}
+                                        {{ u.ngo_profile.get_recipient_type_display }}
+                                    {% else %}
+                                        {{ u.role }}
+                                    {% endif %}
+                                </span>
                             </div>
                             <div class="text-muted small"><i class="fa-solid fa-envelope me-1 text-secondary opacity-75"></i>{{ u.email }}</div>
                             <div class="text-muted small"><i class="fa-solid fa-phone me-1 text-secondary opacity-75"></i>{{ u.phone_number|default:"No phone" }}</div>
@@ -46,8 +52,15 @@
                         {% endif %}
                     {% elif u.role == 'NGO' and u.ngo_profile %}
                         <div class="fw-semibold text-dark">{{ u.ngo_profile.organization_name|default:u.username }}</div>
-                        <div class="text-muted small">Reg: <span class="fw-bold">{{ u.ngo_profile.registration_number }}</span></div>
-                        <small class="text-muted d-block" style="font-size: 0.72rem;">Area: {{ u.ngo_profile.service_area|default:"General" }}</small>
+                        <div class="d-flex align-items-center gap-2 my-1">
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" style="font-size: 0.72rem;">{{ u.ngo_profile.get_recipient_type_display }}</span>
+                            {% if u.ngo_profile.is_verified %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style="font-size: 0.7rem;"><i class="fa-solid fa-certificate me-1"></i>Verified</span>
+                            {% else %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning text-dark border border-warning border-opacity-25" style="font-size: 0.7rem;"><i class="fa-solid fa-clock me-1"></i>Pending Verify</span>
+                            {% endif %}
+                        </div>
+                        <small class="text-muted d-block" style="font-size: 0.72rem;">Reg: <strong>{{ u.ngo_profile.registration_number }}</strong> | Beneficiaries: <strong>{{ u.ngo_profile.num_beneficiaries }}</strong></small>
                     {% elif u.role == 'VOLUNTEER' and u.volunteer_profile %}
                         <div class="fw-semibold text-dark"><i class="fa-solid fa-truck-pickup me-1 text-warning"></i>{{ u.volunteer_profile.vehicle_type|default:"Bike" }}</div>
                         <div class="text-muted small">Trust Score: <span class="badge bg-success bg-opacity-10 text-success fw-bold">{{ u.volunteer_profile.trust_score }}%</span></div>
@@ -93,7 +106,25 @@
                 </td>
 
                 <td class="pe-4 py-3 text-end">
-                    <div class="d-flex justify-content-end gap-2">
+                    <div class="d-flex justify-content-end gap-2 align-items-center">
+                        {% if u.role == 'NGO' and u.ngo_profile %}
+                            {% if not u.ngo_profile.is_verified %}
+                            <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Organisation">
+                                    <i class="fa-solid fa-certificate me-1"></i>Verify
+                                </button>
+                            </form>
+                            {% else %}
+                            <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
+                                    <i class="fa-solid fa-xmark me-1"></i>Unverify
+                                </button>
+                            </form>
+                            {% endif %}
+                        {% endif %}
+
                         {% if not u.is_active %}
                         <form action="{% url 'admin_user_action' u.id 'approve' %}" method="post" class="d-inline">
                             {% csrf_token %}

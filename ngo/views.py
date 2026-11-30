@@ -6,20 +6,78 @@ from donations.models import Donation
 from notifications.models import Notification
 from users.models import CustomUser
 from volunteer.models import Delivery
-from .models import Reservation
+from .models import Reservation, FoodRequest
+
+import math
+
+def calculate_distance_km(lat1, lon1, lat2, lon2):
+    try:
+        R = 6371
+        dLat = math.radians(float(lat2) - float(lat1))
+        dLon = math.radians(float(lon2) - float(lon1))
+        a = math.sin(dLat / 2) * math.sin(dLat / 2) + \
+            math.cos(math.radians(float(lat1))) * math.cos(math.radians(float(lat2))) * \
+            math.sin(dLon / 2) * math.sin(dLon / 2)
+        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+        return round(R * c, 1)
+    except Exception:
+        return 5.0
 
 @login_required
 def ngo_map_view(request):
     if request.user.role != 'NGO':
         return redirect('dashboard_home')
         
-    available_donations = Donation.objects.filter(status='AVAILABLE')
+    ngo_profile = getattr(request.user, 'ngo_profile', None)
+    is_verified = ngo_profile.is_verified if ngo_profile else True
+
+    available_donations = list(Donation.objects.filter(status='AVAILABLE'))
     ngo_lat = request.user.latitude or 13.0827
     ngo_lng = request.user.longitude or 80.2707
+
+    # AI-Based Matching Computation
+    recipient_type = ngo_profile.recipient_type if ngo_profile else 'NGO'
+    for donation in available_donations:
+        d_lat = donation.get_latitude
+        d_lng = donation.get_longitude
+        dist_km = calculate_distance_km(ngo_lat, ngo_lng, d_lat, d_lng)
+        donation.distance_km = dist_km
+
+        # Proximity score (0-100)
+        dist_score = max(30, min(100, int(100 - (dist_km * 3.5))))
+        freshness = donation.freshness_score or 85
+
+        # Safe distribution time factor
+        if donation.pickup_deadline:
+            hours_left = max(0.5, (donation.pickup_deadline - timezone.now()).total_seconds() / 3600)
+        else:
+            hours_left = 6.0
+        time_score = min(100, int(hours_left * 16)) if hours_left < 6 else 95
+
+        # Composite AI Match Score
+        ai_score = int((dist_score * 0.45) + (freshness * 0.35) + (time_score * 0.20))
+        donation.ai_match_score = max(60, min(99, ai_score))
+
+        # Suitability & Urgency description
+        if donation.ai_match_score >= 90:
+            donation.match_badge = "Excellent AI Match"
+            donation.match_badge_color = "success"
+        elif donation.ai_match_score >= 80:
+            donation.match_badge = "High Match"
+            donation.match_badge_color = "primary"
+        else:
+            donation.match_badge = "Recommended"
+            donation.match_badge_color = "info"
+
+    # Sort so top AI matches are listed first
+    available_donations.sort(key=lambda d: d.ai_match_score, reverse=True)
+
     return render(request, 'ngo/map.html', {
         'donations': available_donations,
         'ngo_lat': ngo_lat,
-        'ngo_lng': ngo_lng
+        'ngo_lng': ngo_lng,
+        'ngo_profile': ngo_profile,
+        'is_verified': is_verified,
     })
 
 @login_required
@@ -28,47 +86,73 @@ def reserve_donation(request, donation_id):
         return redirect('dashboard_home')
         
     donation = get_object_or_404(Donation, id=donation_id, status='AVAILABLE')
+    ngo_profile = getattr(request.user, 'ngo_profile', None)
+
+    if ngo_profile and not ngo_profile.is_verified:
+        messages.error(request, "Your organisation account is pending administrator verification. You cannot reserve food until approved by an admin.")
+        return redirect('ngo_map_view')
     
     if request.method == 'POST':
         from volunteer.models import Delivery
         from users.models import CustomUser
         from notifications.models import Notification
         
-        Reservation.objects.create(ngo=request.user, donation=donation)
-        donation.status = 'RESERVED'  # Fixed: was invalid 'ASSIGNED'
+        transport_mode = request.POST.get('transport_mode', 'VOLUNTEER')
+        Reservation.objects.create(ngo=request.user, donation=donation, transport_mode=transport_mode)
+        donation.status = 'RESERVED'
         donation.save()
         
-        # Check if NGO directly assigned a specific volunteer
-        chosen_vol_id = request.POST.get('volunteer_id')
-        if chosen_vol_id:
-            chosen_vol = CustomUser.objects.filter(id=chosen_vol_id, role='VOLUNTEER', is_active=True).first()
-            if chosen_vol:
-                Delivery.objects.create(volunteer=chosen_vol, donation=donation, status='ASSIGNED')
-                Notification.objects.create(
-                    user=chosen_vol,
-                    title="New Delivery Assigned!",
-                    message=f"NGO {request.user.username} has directly assigned you to deliver '{donation.food_name}'."
-                )
-            
-        # Notify the donor
-        Notification.objects.create(
-            user=donation.donor,
-            title="Food Reserved!",
-            message=f"Your donation '{donation.food_name}' has been reserved by {request.user.username}. Waiting for a volunteer to choose and accept pickup."
-        )
-
-        # Notify active volunteers that a new rescue task is available to claim
-        active_volunteers = CustomUser.objects.filter(role='VOLUNTEER', is_active=True)
-        for vol in active_volunteers:
+        if transport_mode == 'SELF_PICKUP':
+            # Recipient will arrange own transport/pickup
             Notification.objects.create(
-                user=vol,
-                title="New Food Rescue Available!",
-                message=f"'{donation.food_name}' ({donation.quantity}) at {donation.pickup_location[:35]} is available for pickup. Claim this delivery now!"
+                user=donation.donor,
+                title="Food Reserved for Self-Pickup!",
+                message=f"'{donation.food_name}' was reserved by {request.user.username}. The recipient organisation will arrange direct pickup."
             )
+            messages.success(request, f"Successfully reserved '{donation.food_name}'! You have chosen Self-Pickup. Please collect the food before the deadline.")
+            return redirect('ngo_reservations')
+
+        elif transport_mode == 'DONOR_DELIVERY':
+            # Recipient requests donor self-delivery
+            Notification.objects.create(
+                user=donation.donor,
+                title="Food Reserved - Delivery Requested!",
+                message=f"'{donation.food_name}' was reserved by {request.user.username}. The recipient has requested donor self-delivery to their address: {request.user.address or 'Recipient Center'}."
+            )
+            messages.success(request, f"Successfully reserved '{donation.food_name}' with Donor Delivery requested! The donor has been notified.")
+            return redirect('ngo_reservations')
+
+        else:
+            # VOLUNTEER DELIVERY (Default)
+            chosen_vol_id = request.POST.get('volunteer_id')
+            if chosen_vol_id:
+                chosen_vol = CustomUser.objects.filter(id=chosen_vol_id, role='VOLUNTEER', is_active=True).first()
+                if chosen_vol:
+                    Delivery.objects.create(volunteer=chosen_vol, donation=donation, status='ASSIGNED')
+                    Notification.objects.create(
+                        user=chosen_vol,
+                        title="New Delivery Assigned!",
+                        message=f"Recipient {request.user.username} has directly assigned you to deliver '{donation.food_name}'."
+                    )
             
-        from django.contrib import messages
-        messages.success(request, f"Successfully reserved '{donation.food_name}'. It is now open on the Volunteer Rescue Board for volunteers to choose!")
-        return redirect('ngo_reservations')
+            # Notify the donor
+            Notification.objects.create(
+                user=donation.donor,
+                title="Food Reserved!",
+                message=f"Your donation '{donation.food_name}' has been reserved by {request.user.username}. Waiting for a volunteer to choose and accept pickup."
+            )
+
+            # Notify active volunteers that a new rescue task is available to claim
+            active_volunteers = CustomUser.objects.filter(role='VOLUNTEER', is_active=True)
+            for vol in active_volunteers:
+                Notification.objects.create(
+                    user=vol,
+                    title="New Food Rescue Available!",
+                    message=f"'{donation.food_name}' ({donation.quantity}) at {donation.pickup_location[:35]} is available for pickup. Claim this delivery now!"
+                )
+                
+            messages.success(request, f"Successfully reserved '{donation.food_name}'. It is now open on the Volunteer Rescue Board for volunteers to choose!")
+            return redirect('ngo_reservations')
         
     return redirect('ngo_map_view')
 
@@ -274,3 +358,58 @@ def qr_scanner(request, donation_id):
         return redirect('ngo_reservations')
         
     return render(request, 'ngo/qr_scanner.html', {'donation': donation})
+
+
+@login_required
+def create_food_request(request):
+    if request.user.role != 'NGO':
+        return redirect('dashboard_home')
+
+    if request.method == 'POST':
+        food_category = request.POST.get('food_category', 'ANY')
+        quantity_needed = request.POST.get('quantity_needed', '').strip()
+        num_beneficiaries = int(request.POST.get('num_beneficiaries', 1) or 1)
+        urgency = request.POST.get('urgency', 'MEDIUM')
+        required_by_str = request.POST.get('required_by', '')
+        notes = request.POST.get('notes', '').strip()
+
+        if not quantity_needed or not required_by_str:
+            messages.error(request, 'Please fill in all required fields.')
+            return redirect('create_food_request')
+
+        from django.utils.dateparse import parse_datetime
+        required_by = parse_datetime(required_by_str)
+        if not required_by:
+            messages.error(request, 'Invalid date/time format for Required By field.')
+            return redirect('create_food_request')
+
+        if timezone.is_naive(required_by):
+            required_by = timezone.make_aware(required_by)
+
+        FoodRequest.objects.create(
+            recipient=request.user,
+            food_category=food_category,
+            quantity_needed=quantity_needed,
+            num_beneficiaries=num_beneficiaries,
+            urgency=urgency,
+            required_by=required_by,
+            notes=notes,
+        )
+        messages.success(request, 'Food request submitted successfully! Admin will review and match a donation.')
+        return redirect('my_food_requests')
+
+    return render(request, 'ngo/food_request_form.html', {
+        'food_categories': FoodRequest.FOOD_CATEGORY_CHOICES,
+        'urgency_choices': FoodRequest.URGENCY_CHOICES,
+    })
+
+
+@login_required
+def my_food_requests(request):
+    if request.user.role != 'NGO':
+        return redirect('dashboard_home')
+
+    food_requests = FoodRequest.objects.filter(recipient=request.user)
+    return render(request, 'ngo/food_requests.html', {
+        'food_requests': food_requests,
+    })

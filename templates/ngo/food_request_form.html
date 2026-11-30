@@ -1,0 +1,71 @@
+{% extends 'dashboard/ngo_base.html' %}
+
+{% block title %}Submit Food Request - FoodBridge AI{% endblock %}
+
+{% block ngo_content %}
+<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+    <div>
+        <h2 class="fw-bold mb-1">Submit Food Request</h2>
+        <p class="text-muted mb-0">Tell us what food your organisation needs and we'll match you with available donations.</p>
+    </div>
+    <a href="{% url 'my_food_requests' %}" class="btn btn-outline-secondary rounded-pill px-4">
+        <i class="fa-solid fa-arrow-left me-2"></i>My Requests
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm rounded-4" data-aos="fade-up">
+            <div class="card-body p-4 p-md-5">
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Food Category <span class="text-danger">*</span></label>
+                            <select name="food_category" class="form-select" required>
+                                {% for val, label in food_categories %}
+                                <option value="{{ val }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Urgency Level <span class="text-danger">*</span></label>
+                            <select name="urgency" class="form-select" required>
+                                {% for val, label in urgency_choices %}
+                                <option value="{{ val }}" {% if val == 'MEDIUM' %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Quantity Needed <span class="text-danger">*</span></label>
+                            <input type="text" name="quantity_needed" class="form-control" placeholder="e.g. 50 kg or 100 meal packets" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Number of Beneficiaries <span class="text-danger">*</span></label>
+                            <input type="number" name="num_beneficiaries" class="form-control" placeholder="e.g. 150" min="1" required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Required By (Date & Time) <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="required_by" class="form-control" required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Additional Notes</label>
+                            <textarea name="notes" class="form-control" rows="3" placeholder="e.g. Dietary restrictions, delivery instructions, specific food preferences..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-gradient btn-lg rounded-pill">
+                            <i class="fa-solid fa-paper-plane me-2"></i>Submit Food Request
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

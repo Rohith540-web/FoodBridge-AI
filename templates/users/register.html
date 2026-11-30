@@ -56,13 +56,51 @@
                             <label class="form-label fw-semibold">Role</label>
                             <select name="role" class="form-select" id="id_role">
                                 <option value="DONOR" {% if selected_role == 'DONOR' %}selected{% endif %}>Donor</option>
-                                <option value="NGO" {% if selected_role == 'NGO' %}selected{% endif %}>NGO</option>
+                                <option value="NGO" {% if selected_role == 'NGO' %}selected{% endif %}>Food Recipient Organisation</option>
                                 <option value="VOLUNTEER" {% if selected_role == 'VOLUNTEER' %}selected{% endif %}>Volunteer</option>
                             </select>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label fw-semibold">Phone Number</label>
                             {{ form.phone_number }}
+                        </div>
+                    </div>
+
+                    <!-- Recipient Organisation Fields (shown only for NGO role) -->
+                    <div id="recipient-fields" style="display:none;">
+                        <div class="alert alert-info py-2 mb-3" style="border-radius:10px;">
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                            <strong>Food Recipient Registration:</strong> Fill in your organisation details below. Your account will be reviewed and verified by our admin team.
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Organisation Category <span class="text-danger">*</span></label>
+                                <select name="recipient_type" class="form-select" id="id_recipient_type">
+                                    <option value="NGO">NGO</option>
+                                    <option value="ORPHANAGE">Orphanage</option>
+                                    <option value="OLD_AGE_HOME">Old Age Home</option>
+                                    <option value="HOMELESS_SHELTER">Homeless Shelter</option>
+                                    <option value="COMMUNITY_KITCHEN">Community Kitchen</option>
+                                    <option value="SCHOOL">Eligible School</option>
+                                    <option value="FOOD_BANK">Food Bank</option>
+                                    <option value="CHARITABLE_ORG">Registered Charitable Organisation</option>
+                                    <option value="DISASTER_RELIEF">Disaster Relief Centre</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Organisation Name <span class="text-danger">*</span></label>
+                                <input type="text" name="organization_name" class="form-control" placeholder="e.g. Hope Foundation" id="id_organization_name">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Registration / Trust Number</label>
+                                <input type="text" name="registration_number" class="form-control" placeholder="e.g. TRUST/2024/001">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-semibold">Daily Beneficiaries Served</label>
+                                <input type="number" name="num_beneficiaries" class="form-control" placeholder="e.g. 150" min="0">
+                            </div>
                         </div>
                     </div>
                     
@@ -143,6 +181,21 @@
                 input.classList.add('form-control');
             }
         });
+
+        // Show/hide recipient fields based on role
+        const roleSelect = document.getElementById('id_role');
+        const recipientFields = document.getElementById('recipient-fields');
+        function toggleRecipientFields() {
+            if (roleSelect.value === 'NGO') {
+                recipientFields.style.display = 'block';
+            } else {
+                recipientFields.style.display = 'none';
+            }
+        }
+        if (roleSelect) {
+            roleSelect.addEventListener('change', toggleRecipientFields);
+            toggleRecipientFields(); // Run on page load
+        }
 
         // Inline form validation rendering
         {% if form.errors %}

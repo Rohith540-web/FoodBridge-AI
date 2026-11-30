@@ -315,6 +315,81 @@ record("Notification Mark All Read succeeds", resp.status_code == 302, f"Redirec
 client.logout()
 
 # ---------------------------------------------------------------------
+# 8. FOOD RECIPIENTS DASHBOARD & FOOD REQUEST SYSTEM
+# ---------------------------------------------------------------------
+# Test Recipient Registration with Category
+test_recipient_user = 'test_orphanage_org'
+CustomUser.objects.filter(username=test_recipient_user).delete()
+
+resp = client.post('/users/register/', {
+    'username': test_recipient_user,
+    'email': 'orphanage@foodbridge.ai',
+    'phone_number': '+919988776655',
+    'password1': 'Pass@1234',
+    'password2': 'Pass@1234',
+    'address': 'Orphanage Road, Chennai',
+    'role': 'NGO',
+    'recipient_type': 'ORPHANAGE',
+    'organization_name': 'Sunshine Children Home',
+    'registration_number': 'ORPH/2026/001',
+    'num_beneficiaries': 85,
+})
+record("Recipient Registration POST redirects to OTP", resp.status_code == 302 and 'verify-otp' in resp.url, f"Redirect: {resp.url if resp.status_code == 302 else resp.status_code}")
+
+new_recipient = CustomUser.objects.filter(username=test_recipient_user).first()
+record("Recipient User created with role NGO", new_recipient is not None and new_recipient.role == 'NGO', f"User: {new_recipient}")
+
+recipient_profile = getattr(new_recipient, 'ngo_profile', None) if new_recipient else None
+record("NgoProfile created with recipient_type ORPHANAGE", recipient_profile is not None and recipient_profile.recipient_type == 'ORPHANAGE', f"Category: {recipient_profile.recipient_type if recipient_profile else 'None'}, Org: {recipient_profile.organization_name if recipient_profile else 'None'}")
+record("Recipient num_beneficiaries stored", recipient_profile is not None and recipient_profile.num_beneficiaries == 85, f"Beneficiaries: {recipient_profile.num_beneficiaries if recipient_profile else 'None'}")
+
+# Activate the user
+if new_recipient:
+    new_recipient.is_active = True
+    new_recipient.save()
+
+# Login as Recipient
+client.login(username=test_recipient_user, password='Pass@1234')
+
+# Food Recipient Dashboard renders
+resp = client.get('/dashboard/')
+record("Food Recipients Dashboard renders", resp.status_code == 200 and (b'Food Recipients Dashboard' in resp.content or b'Dashboard' in resp.content), f"Status: {resp.status_code}")
+
+# Submit Food Request
+from datetime import timedelta
+req_deadline = (timezone.now() + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+resp = client.post('/ngo/request/create/', {
+    'food_category': 'COOKED',
+    'quantity_needed': '100 meal packets',
+    'num_beneficiaries': 85,
+    'urgency': 'HIGH',
+    'required_by': req_deadline,
+    'notes': 'Nutritious dinner for children',
+})
+record("Create Food Request POST succeeds", resp.status_code == 302 and 'request/list' in resp.url, f"Redirect: {resp.url if resp.status_code == 302 else resp.status_code}")
+
+from ngo.models import FoodRequest
+created_request = FoodRequest.objects.filter(recipient=new_recipient).first()
+record("FoodRequest stored in DB with category and urgency", created_request is not None and created_request.food_category == 'COOKED' and created_request.urgency == 'HIGH', f"Request ID: {created_request.id if created_request else 'None'}")
+
+# My Food Requests list view renders
+resp = client.get('/ngo/request/list/')
+record("My Food Requests list renders", resp.status_code == 200 and b'My Food Requests' in resp.content, f"Status: {resp.status_code}")
+
+client.logout()
+
+# Admin verifies recipient organisation
+client.login(username='admin', password='Pass@1234')
+resp = client.post(f'/dashboard/admin/users/{new_recipient.id}/verify/')
+record("Admin Verify Recipient POST succeeds", resp.status_code == 302 and 'admin/users' in resp.url, f"Redirect: {resp.url if resp.status_code == 302 else resp.status_code}")
+
+if recipient_profile:
+    recipient_profile.refresh_from_db()
+record("Recipient organisation marked verified by Admin", recipient_profile is not None and recipient_profile.is_verified, f"is_verified: {recipient_profile.is_verified if recipient_profile else 'None'}")
+
+client.logout()
+
+# ---------------------------------------------------------------------
 # SUMMARY
 # ---------------------------------------------------------------------
 print("\n" + "="*50)

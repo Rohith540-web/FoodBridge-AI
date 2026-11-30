@@ -28,7 +28,18 @@
             </div>
             
             <div class="card-body p-4">
-                <h5 class="fw-bold mb-3 text-truncate">{{ reservation.donation.food_name }}</h5>
+                <h5 class="fw-bold mb-2 text-truncate">{{ reservation.donation.food_name }}</h5>
+                <div class="mb-3">
+                    <span class="badge bg-light text-dark border rounded-pill" style="font-size: 0.75rem;">
+                        {% if reservation.transport_mode == 'SELF_PICKUP' %}
+                            <i class="fa-solid fa-car me-1 text-primary"></i>Recipient Self-Pickup
+                        {% elif reservation.transport_mode == 'DONOR_DELIVERY' %}
+                            <i class="fa-solid fa-truck me-1 text-success"></i>Donor Self-Delivery
+                        {% else %}
+                            <i class="fa-solid fa-motorcycle me-1 text-warning"></i>Volunteer Delivery
+                        {% endif %}
+                    </span>
+                </div>
                 <p class="text-muted small mb-2"><i class="fa-solid fa-box text-primary me-2"></i>{{ reservation.donation.quantity }}</p>
                 <p class="text-muted small mb-2"><i class="fa-solid fa-clock text-primary me-2"></i>Reserved At: {{ reservation.reserved_at|date:"M d, H:i" }}</p>
                 <p class="text-muted small mb-3 text-truncate"><i class="fa-solid fa-location-dot text-primary me-2"></i>{{ reservation.donation.pickup_location }}</p>

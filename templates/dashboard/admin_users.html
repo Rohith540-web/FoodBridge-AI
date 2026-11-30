@@ -48,7 +48,7 @@
             <i class="fa-solid fa-hand-holding-heart me-1"></i> {{ donors.count }} Donors
         </span>
         <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 fw-semibold">
-            <i class="fa-solid fa-building-ngo me-1"></i> {{ ngos.count }} NGOs
+            <i class="fa-solid fa-hands-holding-child me-1"></i> {{ ngos.count }} Food Recipients
         </span>
         <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-3 py-2 fw-semibold">
             <i class="fa-solid fa-motorcycle me-1"></i> {{ volunteers.count }} Volunteers
@@ -66,7 +66,7 @@
             </li>
             <li class="nav-item" role="presentation">
                 <button class="nav-link py-3 fw-bold text-secondary border-0 border-bottom border-3 border-transparent rounded-0" id="ngos-tab" data-bs-toggle="tab" data-bs-target="#ngos" type="button" role="tab">
-                    <i class="fa-solid fa-building-ngo me-2 text-success"></i>NGOs ({{ ngos.count }})
+                    <i class="fa-solid fa-hands-holding-child me-2 text-success"></i>Food Recipients ({{ ngos.count }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
@@ -108,13 +108,13 @@
                         <div class="btn-group btn-group-sm" role="group">
                             <button type="button" class="btn btn-outline-dark active" onclick="filterMapMarkers('ALL', this)">All Users</button>
                             <button type="button" class="btn btn-outline-success" onclick="filterMapMarkers('DONOR', this)"><i class="fa-solid fa-hand-holding-heart me-1"></i>Donors</button>
-                            <button type="button" class="btn btn-outline-primary" onclick="filterMapMarkers('NGO', this)"><i class="fa-solid fa-building-ngo me-1"></i>NGOs</button>
+                            <button type="button" class="btn btn-outline-primary" onclick="filterMapMarkers('NGO', this)"><i class="fa-solid fa-hands-holding-child me-1"></i>Food Recipients</button>
                             <button type="button" class="btn btn-outline-warning" onclick="filterMapMarkers('VOLUNTEER', this)"><i class="fa-solid fa-motorcycle me-1"></i>Volunteers</button>
                         </div>
                     </div>
                     <div class="text-muted small">
                         <span class="me-3"><span class="badge bg-success rounded-circle p-1 me-1"> </span> Donor</span>
-                        <span class="me-3"><span class="badge bg-primary rounded-circle p-1 me-1"> </span> NGO</span>
+                        <span class="me-3"><span class="badge bg-primary rounded-circle p-1 me-1"> </span> Recipient Org</span>
                         <span><span class="badge bg-warning rounded-circle p-1 me-1"> </span> Volunteer</span>
                     </div>
                 </div>
@@ -205,8 +205,8 @@
 
             if (u.role === 'NGO') {
                 pinClass = 'ngo-pin';
-                iconHtml = '<i class="fa-solid fa-building-ngo"></i>';
-                roleBadge = '<span class="badge bg-primary">NGO</span>';
+                iconHtml = '<i class="fa-solid fa-hands-holding-child"></i>';
+                roleBadge = `<span class="badge bg-primary">${u.recipient_category || 'Food Recipient'}</span>`;
             } else if (u.role === 'VOLUNTEER') {
                 pinClass = 'vol-pin';
                 iconHtml = '<i class="fa-solid fa-motorcycle"></i>';

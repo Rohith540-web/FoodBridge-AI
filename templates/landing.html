@@ -21,7 +21,7 @@
     <div style="background: rgba(255,255,255,0.85); position: absolute; top:0; left:0; width:100%; height:100%;"></div>
     <div class="container position-relative py-5" data-aos="zoom-in">
         <h1 class="display-3 fw-bold text-gradient mb-4 mt-5">Rescue Food, Save The Planet</h1>
-        <p class="lead mb-5 text-muted col-md-8 mx-auto fw-medium">Connect your surplus food with NGOs, shelters, and volunteers. Powered by AI to optimize distribution and reduce carbon footprints.</p>
+        <p class="lead mb-5 text-muted col-md-8 mx-auto fw-medium">Connect your surplus food with food recipients, orphanages, shelters, and volunteers. Powered by AI to optimize distribution and reduce carbon footprints.</p>
         <div>
             <a href="{% url 'donate_food' %}" class="btn btn-gradient btn-lg rounded-pill px-5 me-3 shadow mb-3">Donate Food</a>
             <a href="{% url 'browse_food' %}" class="btn btn-outline-primary btn-lg rounded-pill px-5 bg-white me-3 mb-3 shadow-sm">Find Food</a>
@@ -44,7 +44,7 @@
             </div>
             <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="300">
                 <h2 class="fw-bold text-success mb-1">{{ active_ngos }}</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">Active NGOs</p>
+                <p class="text-muted mb-0 fw-medium small text-uppercase">Food Recipients</p>
             </div>
             <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="400">
                 <h2 class="fw-bold text-info mb-1">{{ active_volunteers }}</h2>
@@ -258,7 +258,7 @@
                 <div class="row g-3">
                     <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-success mb-1">{{ people_fed }}+</h3><p class="text-muted small mb-0">Meals Delivered</p></div></div>
                     <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-primary mb-1">{{ total_donations }}+</h3><p class="text-muted small mb-0">Donations Listed</p></div></div>
-                    <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-warning mb-1">{{ active_ngos }}+</h3><p class="text-muted small mb-0">NGO Partners</p></div></div>
+                    <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-warning mb-1">{{ active_ngos }}+</h3><p class="text-muted small mb-0">Recipient Partners</p></div></div>
                     <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-danger mb-1">{{ co2_reduced }}kg</h3><p class="text-muted small mb-0">CO&#x2082; Saved</p></div></div>
                 </div>
             </div>

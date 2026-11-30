@@ -7,26 +7,69 @@
     <div class="row h-100">
         <!-- Sidebar -->
         <div class="col-md-4 h-100 overflow-auto pe-4" data-aos="fade-right">
-            <h3 class="fw-bold mb-4">Nearby Donations</h3>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="fw-bold mb-0">Nearby Donations</h3>
+                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1">
+                    <i class="fa-solid fa-robot me-1"></i>AI Matched
+                </span>
+            </div>
+
+            {% if not is_verified %}
+            <div class="alert alert-warning py-2 mb-3 rounded-3 small">
+                <i class="fa-solid fa-clock-rotate-left me-1"></i><strong>Account Verification Pending:</strong> Your organisation is awaiting administrator approval. You can browse donations, but reserving food requires admin approval.
+            </div>
+            {% endif %}
             
             {% for donation in donations %}
             <div class="glass-card mb-4 p-3 donation-card" data-lat="{{ donation.get_latitude }}" data-lng="{{ donation.get_longitude }}" data-id="{{ donation.id }}">
-                <div class="d-flex justify-content-between">
-                    <h5 class="fw-bold text-primary mb-1">{{ donation.food_name }}</h5>
-                    <span class="badge bg-success">{{ donation.quantity }}</span>
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="fw-bold text-primary mb-1">{{ donation.food_name }}</h5>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-success rounded-pill">{{ donation.quantity }}</span>
+                            {% if donation.ai_match_score %}
+                            <span class="badge bg-{{ donation.match_badge_color }} rounded-pill" style="font-size: 0.72rem;">
+                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>{{ donation.ai_match_score }}% AI Match
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% if donation.distance_km %}
+                    <span class="badge bg-light text-dark border rounded-pill">
+                        <i class="fa-solid fa-route text-primary me-1"></i>{{ donation.distance_km }} km
+                    </span>
+                    {% endif %}
                 </div>
-                <p class="text-muted small mb-2"><i class="fa-solid fa-location-dot me-1 text-danger"></i> {{ donation.pickup_location }}</p>
-                <p class="small mb-3"><strong>Pickup by:</strong> {{ donation.pickup_deadline|date:"M d, H:i" }}</p>
+
+                <p class="text-muted small mb-1"><i class="fa-solid fa-location-dot me-1 text-danger"></i> {{ donation.pickup_location }}</p>
+                <p class="small mb-2 text-muted"><i class="fa-solid fa-hourglass-half me-1 text-warning"></i><strong>Pickup by:</strong> {{ donation.pickup_deadline|date:"M d, H:i" }}</p>
                 
-                <div class="d-flex gap-2">
-                    <form action="{% url 'reserve_donation' donation.id %}" method="post" class="flex-grow-1">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-primary btn-sm w-100 rounded-pill">Reserve Food</button>
-                    </form>
-                    <a href="https://www.google.com/maps/search/?api=1&query={{ donation.get_latitude }},{{ donation.get_longitude }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="View on Google Maps">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                    </a>
-                </div>
+                <form action="{% url 'reserve_donation' donation.id %}" method="post" class="mb-0">
+                    {% csrf_token %}
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 0.75rem;">Transportation Method:</label>
+                        <select name="transport_mode" class="form-select form-select-sm rounded-pill" style="font-size: 0.78rem;">
+                            <option value="VOLUNTEER" selected>🚴 Request Volunteer Delivery</option>
+                            <option value="SELF_PICKUP">🚗 Recipient Self-Pickup (We will collect)</option>
+                            <option value="DONOR_DELIVERY">🚚 Request Donor Self-Delivery</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        {% if is_verified %}
+                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 rounded-pill shadow-sm">
+                            <i class="fa-solid fa-check me-1"></i>Reserve Food
+                        </button>
+                        {% else %}
+                        <button type="button" class="btn btn-secondary btn-sm flex-grow-1 rounded-pill" disabled title="Admin verification required">
+                            <i class="fa-solid fa-lock me-1"></i>Verification Pending
+                        </button>
+                        {% endif %}
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ donation.get_latitude }},{{ donation.get_longitude }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="View on Google Maps">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </div>
+                </form>
             </div>
             {% empty %}
             <div class="text-center py-5">

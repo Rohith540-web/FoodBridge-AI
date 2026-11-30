@@ -83,6 +83,9 @@ def dashboard_home(request):
             'donation', 'donation__delivery', 'donation__delivery__volunteer', 'donation__donor'
         ).order_by('reserved_at').first()
 
+        from ngo.models import FoodRequest
+        recent_food_requests = FoodRequest.objects.filter(recipient=user).order_by('-created_at')[:5]
+
         context = {
             'available_donations': available_donations,
             'active_reservations': active_reservations,
@@ -90,6 +93,8 @@ def dashboard_home(request):
             'impact_score': impact_score,
             'recent_reservations': recent_reservations,
             'incoming_delivery': incoming_delivery,
+            'ngo_profile': getattr(user, 'ngo_profile', None),
+            'recent_food_requests': recent_food_requests,
         }
         return render(request, 'dashboard/ngo_home.html', context)
 
@@ -192,9 +197,18 @@ def admin_users(request):
             details = f"Org: {org_name} | Type: {u.donor_profile.donor_type} | FSL: {u.donor_profile.food_safety_license or 'Verified'}"
         elif u.role == 'NGO' and hasattr(u, 'ngo_profile'):
             org_name = u.ngo_profile.organization_name or u.username
-            details = f"Org: {org_name} | Reg: {u.ngo_profile.registration_number or 'N/A'} | Area: {u.ngo_profile.service_area or 'General'}"
+            recipient_cat = u.ngo_profile.get_recipient_type_display()
+            details = f"Category: {recipient_cat} | Reg: {u.ngo_profile.registration_number or 'N/A'} | Beneficiaries: {u.ngo_profile.num_beneficiaries} | Verified: {'Yes' if u.ngo_profile.is_verified else 'Pending'}"
         elif u.role == 'VOLUNTEER' and hasattr(u, 'volunteer_profile'):
             details = f"Vehicle: {u.volunteer_profile.vehicle_type or 'Bike'} | Trust: {u.volunteer_profile.trust_score}% | Deliveries: {u.volunteer_profile.successful_deliveries}"
+
+        recipient_type = ''
+        recipient_category = ''
+        is_org_verified = False
+        if u.role == 'NGO' and hasattr(u, 'ngo_profile'):
+            recipient_type = u.ngo_profile.recipient_type
+            recipient_category = u.ngo_profile.get_recipient_type_display()
+            is_org_verified = u.ngo_profile.is_verified
 
         users_map_data.append({
             'id': u.id,
@@ -203,6 +217,9 @@ def admin_users(request):
             'email': u.email,
             'phone': u.phone_number or 'Not provided',
             'role': u.role,
+            'recipient_type': recipient_type,
+            'recipient_category': recipient_category,
+            'is_org_verified': is_org_verified,
             'address': u.address or 'Address not specified',
             'lat': float(lat),
             'lng': float(lng),
@@ -230,7 +247,34 @@ def admin_user_action(request, user_id, action):
     if action == 'approve':
         target_user.is_active = True
         target_user.save()
-        messages.success(request, f"User {target_user.username} approved.")
+        if hasattr(target_user, 'ngo_profile'):
+            target_user.ngo_profile.is_verified = True
+            target_user.ngo_profile.save()
+        elif hasattr(target_user, 'donor_profile'):
+            target_user.donor_profile.is_verified = True
+            target_user.donor_profile.save()
+        elif hasattr(target_user, 'volunteer_profile'):
+            target_user.volunteer_profile.is_verified = True
+            target_user.volunteer_profile.save()
+        messages.success(request, f"User {target_user.username} approved and verified.")
+    elif action == 'verify':
+        if hasattr(target_user, 'ngo_profile'):
+            target_user.ngo_profile.is_verified = True
+            target_user.ngo_profile.save()
+            messages.success(request, f"Organisation '{target_user.username}' successfully verified.")
+        elif hasattr(target_user, 'donor_profile'):
+            target_user.donor_profile.is_verified = True
+            target_user.donor_profile.save()
+            messages.success(request, f"Donor '{target_user.username}' successfully verified.")
+        elif hasattr(target_user, 'volunteer_profile'):
+            target_user.volunteer_profile.is_verified = True
+            target_user.volunteer_profile.save()
+            messages.success(request, f"Volunteer '{target_user.username}' successfully verified.")
+    elif action == 'unverify':
+        if hasattr(target_user, 'ngo_profile'):
+            target_user.ngo_profile.is_verified = False
+            target_user.ngo_profile.save()
+            messages.warning(request, f"Organisation '{target_user.username}' marked as unverified.")
     elif action == 'suspend':
         target_user.is_active = False
         target_user.save()

@@ -1,0 +1,83 @@
+{% extends 'dashboard/ngo_base.html' %}
+
+{% block title %}My Food Requests - FoodBridge AI{% endblock %}
+
+{% block ngo_content %}
+<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+    <div>
+        <h2 class="fw-bold mb-1">My Food Requests</h2>
+        <p class="text-muted mb-0">Track all your submitted food requests and their status.</p>
+    </div>
+    <a href="{% url 'create_food_request' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm">
+        <i class="fa-solid fa-plus me-2"></i>New Request
+    </a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4" data-aos="fade-up">
+    <div class="card-body p-4">
+        {% if food_requests %}
+        <div class="table-responsive">
+            <table class="table table-borderless align-middle">
+                <thead class="text-muted small text-uppercase bg-light">
+                    <tr>
+                        <th class="rounded-start ps-3 py-2">#</th>
+                        <th class="py-2">Food Category</th>
+                        <th class="py-2">Quantity</th>
+                        <th class="py-2">Beneficiaries</th>
+                        <th class="py-2">Urgency</th>
+                        <th class="py-2">Required By</th>
+                        <th class="py-2">Status</th>
+                        <th class="rounded-end pe-3 py-2">Matched Donation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for req in food_requests %}
+                    <tr class="border-bottom">
+                        <td class="ps-3 py-3 text-muted small">{{ forloop.counter }}</td>
+                        <td class="py-3 fw-semibold">{{ req.get_food_category_display }}</td>
+                        <td class="py-3 text-muted">{{ req.quantity_needed }}</td>
+                        <td class="py-3 text-muted">{{ req.num_beneficiaries }}</td>
+                        <td class="py-3">
+                            <span class="badge rounded-pill
+                                {% if req.urgency == 'CRITICAL' %}bg-danger
+                                {% elif req.urgency == 'HIGH' %}bg-warning text-dark
+                                {% elif req.urgency == 'MEDIUM' %}bg-info text-dark
+                                {% else %}bg-secondary{% endif %}">
+                                <i class="fa-solid fa-circle-exclamation me-1"></i>{{ req.get_urgency_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-muted small">{{ req.required_by|date:"M d, Y H:i" }}</td>
+                        <td class="py-3">
+                            <span class="badge rounded-pill
+                                {% if req.status == 'FULFILLED' %}bg-success
+                                {% elif req.status == 'MATCHED' %}bg-primary
+                                {% elif req.status == 'EXPIRED' %}bg-secondary
+                                {% else %}bg-warning text-dark{% endif %}">
+                                {{ req.get_status_display }}
+                            </span>
+                        </td>
+                        <td class="pe-3 py-3 text-muted small">
+                            {% if req.matched_donation %}
+                                <span class="text-success fw-semibold">{{ req.matched_donation.food_name }}</span>
+                            {% else %}
+                                <span class="text-muted fst-italic">Awaiting match</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fa-solid fa-clipboard-list fs-1 text-muted opacity-50 mb-3 d-block"></i>
+            <h5 class="text-muted mb-2">No food requests yet</h5>
+            <p class="text-muted mb-4">Submit a food request and we'll match you with available donations nearby.</p>
+            <a href="{% url 'create_food_request' %}" class="btn btn-gradient rounded-pill px-5">
+                <i class="fa-solid fa-plus me-2"></i>Submit Your First Request
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

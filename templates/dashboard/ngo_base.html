@@ -40,10 +40,12 @@
         <div class="col-md-2 sidebar d-none d-md-block pt-4 shadow-sm z-3">
             <div class="mb-4 px-4 text-center">
                 <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
-                    <i class="fa-solid fa-building-ngo text-success fs-3"></i>
+                    <i class="fa-solid fa-hands-holding-child text-success fs-3"></i>
                 </div>
                 <h6 class="fw-bold mb-0 text-truncate">{{ user.username }}</h6>
-                <small class="text-muted text-uppercase" style="font-size: 0.7rem;">NGO Account</small>
+                <small class="text-muted text-uppercase" style="font-size: 0.7rem;">
+                    {% if user.ngo_profile.recipient_type %}{{ user.ngo_profile.get_recipient_type_display }}{% else %}Food Recipient{% endif %}
+                </small>
             </div>
             
             <nav class="nav flex-column">
@@ -55,6 +57,9 @@
                 </a>
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'ngo_reservations' %}active{% endif %}" href="{% url 'ngo_reservations' %}">
                     <i class="fa-solid fa-list-check"></i> My Reservations
+                </a>
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'create_food_request' or request.resolver_match.url_name == 'my_food_requests' %}active{% endif %}" href="{% url 'my_food_requests' %}">
+                    <i class="fa-solid fa-hand-holding-heart"></i> Food Requests
                 </a>
                 <a class="sidebar-link" href="{% url 'notification_list' %}">
                     <i class="fa-solid fa-bell"></i> Notifications

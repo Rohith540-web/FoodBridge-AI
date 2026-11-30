@@ -43,6 +43,17 @@ class DonorProfile(models.Model):
         return self.organization_name if self.organization_name else self.user.username
 
 class NgoProfile(models.Model):
+    RECIPIENT_TYPES = (
+        ('NGO', 'NGO'),
+        ('ORPHANAGE', 'Orphanage'),
+        ('OLD_AGE_HOME', 'Old Age Home'),
+        ('HOMELESS_SHELTER', 'Homeless Shelter'),
+        ('COMMUNITY_KITCHEN', 'Community Kitchen'),
+        ('SCHOOL', 'Eligible School'),
+        ('FOOD_BANK', 'Food Bank'),
+        ('CHARITABLE_ORG', 'Registered Charitable Organisation'),
+        ('DISASTER_RELIEF', 'Disaster Relief Centre'),
+    )
     user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name='ngo_profile')
     organization_name = models.CharField(max_length=255)
     registration_number = models.CharField(max_length=100)
@@ -52,7 +63,12 @@ class NgoProfile(models.Model):
     registration_certificate = models.ImageField(upload_to='ngo_certificates/', blank=True, null=True)
     capacity = models.CharField(max_length=100, blank=True, null=True)
     is_verified = models.BooleanField(default=False)
-    
+    recipient_type = models.CharField(max_length=50, choices=RECIPIENT_TYPES, default='NGO')
+    num_beneficiaries = models.IntegerField(default=0, help_text="Number of people served daily")
+
+    def get_recipient_type_display_name(self):
+        return dict(self.RECIPIENT_TYPES).get(self.recipient_type, 'NGO')
+
     def __str__(self):
         return self.organization_name
 
