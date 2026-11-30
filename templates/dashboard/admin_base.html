@@ -71,6 +71,9 @@
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_analytics' %}active{% endif %}" href="{% url 'admin_analytics' %}">
                     <i class="fa-solid fa-brain"></i> AI Analytics
                 </a>
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_recovery_monitor' %}active{% endif %}" href="{% url 'admin_recovery_monitor' %}">
+                    <i class="fa-solid fa-heart-pulse text-danger"></i> Recovery Monitor
+                </a>
                 <form action="{% url 'logout' %}" method="post" class="mt-4">
                     {% csrf_token %}
                     <button type="submit" class="sidebar-link border-0 bg-transparent w-100 text-start text-danger">

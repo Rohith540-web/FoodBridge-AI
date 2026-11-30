@@ -85,8 +85,120 @@
 
 {% block volunteer_content %}
 <div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
-    <h2 class="fw-bold mb-0">My Deliveries</h2>
+    <div>
+        <h2 class="fw-bold mb-1">Volunteer Rescue Center</h2>
+        <p class="text-muted small mb-0">Active assignments, rescue timers, and community food deliveries</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center bg-white rounded-pill px-3 py-2 shadow-sm border">
+            <span class="me-2 small fw-semibold">Status:</span>
+            {% if vol_profile.is_available %}
+                <span class="badge bg-success rounded-pill me-2"><i class="fa-solid fa-circle-dot me-1"></i>Online / Available</span>
+            {% else %}
+                <span class="badge bg-secondary rounded-pill me-2"><i class="fa-solid fa-moon me-1"></i>Offline</span>
+            {% endif %}
+            <form action="{% url 'volunteer_toggle_availability' %}" method="post" class="d-inline mb-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm {% if vol_profile.is_available %}btn-outline-danger{% else %}btn-outline-success{% endif %} rounded-pill px-3 py-1" style="font-size: 0.75rem;">
+                    {% if vol_profile.is_available %}Go Offline{% else %}Go Online{% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
 </div>
+
+{% if pending_acceptance_delivery %}
+<!-- Incoming Delivery Assignment Awaiting Acceptance with Rescue Timer -->
+<div class="card border-0 shadow-lg rounded-4 mb-5 border-start border-4 border-warning overflow-hidden" data-aos="zoom-in" style="background: linear-gradient(135deg, rgba(254, 243, 199, 0.5), rgba(255, 255, 255, 0.95));">
+    <div class="card-body p-4 p-md-5">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">
+                        <i class="fa-solid fa-bolt me-1"></i>INCOMING RESCUE ASSIGNMENT
+                    </span>
+                    <span class="badge bg-danger rounded-pill px-3 py-1 fw-bold countdown-badge" id="rescueCountdown">
+                        <i class="fa-solid fa-stopwatch me-1"></i><span id="countdownText">{{ pending_acceptance_delivery.seconds_remaining }}s remaining</span>
+                    </span>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">{{ pending_acceptance_delivery.donation.food_name }}</h3>
+                <p class="text-muted small mb-3">
+                    Quantity: <strong>{{ pending_acceptance_delivery.donation.quantity }}</strong> • 
+                    Pickup Location: <strong>{{ pending_acceptance_delivery.donation.pickup_location|truncatechars:35 }}</strong>
+                </p>
+                <div class="alert alert-warning py-2 px-3 small rounded-3 mb-0">
+                    <i class="fa-solid fa-circle-exclamation me-1"></i>
+                    Please confirm or reject within the timer window. If unanswered, the AI recovery system will automatically reassign this delivery to ensure food safety.
+                </div>
+            </div>
+
+            <div class="col-md-4 text-md-end mt-4 mt-md-0">
+                <div class="d-grid gap-2">
+                    <form action="{% url 'volunteer_claim_assigned_delivery' pending_acceptance_delivery.id %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-gradient btn-lg rounded-pill w-100 shadow-sm fw-bold">
+                            <i class="fa-solid fa-circle-check me-2"></i>Accept Delivery Task
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-outline-danger rounded-pill w-100" data-bs-toggle="modal" data-bs-target="#rejectModal{{ pending_acceptance_delivery.id }}">
+                        <i class="fa-solid fa-ban me-1"></i>Reject Assignment
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal fade" id="rejectModal{{ pending_acceptance_delivery.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-ban text-danger me-2"></i>Reject Delivery Task</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'volunteer_reject_delivery' pending_acceptance_delivery.id %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body p-4 text-start">
+                    <p class="small text-muted mb-3">Rejecting will immediately trigger our AI Reassignment to find another available volunteer nearby.</p>
+                    <label class="form-label fw-semibold">Reason for Rejection</label>
+                    <select name="rejection_reason" class="form-select" required>
+                        <option value="Busy with current task / unavailable" selected>Busy with current task / unavailable</option>
+                        <option value="Location too far away">Location too far away</option>
+                        <option value="Vehicle issue or insufficient capacity">Vehicle issue or insufficient capacity</option>
+                        <option value="Personal emergency">Personal emergency</option>
+                    </select>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4">Confirm Rejection</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        let secondsLeft = {{ pending_acceptance_delivery.seconds_remaining }};
+        const countdownEl = document.getElementById('countdownText');
+        if (countdownEl && secondsLeft > 0) {
+            const timerInterval = setInterval(function() {
+                secondsLeft--;
+                if (secondsLeft <= 0) {
+                    clearInterval(timerInterval);
+                    countdownEl.innerText = "Timer Expired (Reassigning...)";
+                    setTimeout(() => { window.location.reload(); }, 1500);
+                } else {
+                    const mins = Math.floor(secondsLeft / 60);
+                    const secs = secondsLeft % 60;
+                    countdownEl.innerText = `${mins > 0 ? mins + 'm ' : ''}${secs}s remaining`;
+                }
+            }, 1000);
+        }
+    });
+</script>
+{% endif %}
 
 <div class="row g-4 mb-5" data-aos="fade-up">
     <div class="col-12">
@@ -413,14 +525,25 @@
                 <div class="modal-body text-center py-3">
                     <p class="mb-1">Are you sure you want to cancel this delivery assignment for:</p>
                     <h5 class="fw-bold text-dark">{{ delivery.donation.food_name }}</h5>
-                    <p class="text-muted small mt-2 mb-0">The delivery task will be returned to the open volunteer pool so another volunteer can accept it.</p>
+                    <p class="text-muted small mt-2 mb-3">Our AI recovery system will automatically identify and dispatch an alternative volunteer or transport mode.</p>
+
+                    <form action="{% url 'cancel_delivery' delivery.id %}" method="post" id="cancelForm{{ delivery.id }}">
+                        {% csrf_token %}
+                        <div class="text-start mb-3">
+                            <label class="form-label small fw-semibold text-muted">Reason for Cancellation <span class="text-danger">*</span></label>
+                            <select name="cancellation_reason" class="form-select form-select-sm" required>
+                                <option value="Vehicle issue or breakdown">Vehicle issue or breakdown</option>
+                                <option value="Personal or medical emergency">Personal or medical emergency</option>
+                                <option value="Traffic congestion / Delayed arrival">Traffic congestion / Delayed arrival</option>
+                                <option value="Package quantity exceeds carrying capacity">Package quantity exceeds carrying capacity</option>
+                                <option value="Other commitment">Other commitment</option>
+                            </select>
+                        </div>
+                    </form>
                 </div>
                 <div class="modal-footer border-0 d-flex justify-content-center gap-2 pt-0 pb-2">
                     <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Keep Delivery</button>
-                    <form action="{% url 'cancel_delivery' delivery.id %}" method="post" class="d-inline">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-danger rounded-pill px-4">Yes, Cancel Delivery</button>
-                    </form>
+                    <button type="submit" form="cancelForm{{ delivery.id }}" class="btn btn-danger rounded-pill px-4">Yes, Cancel & Reassign</button>
                 </div>
             </div>
         </div>

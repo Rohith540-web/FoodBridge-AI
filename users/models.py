@@ -65,9 +65,26 @@ class NgoProfile(models.Model):
     is_verified = models.BooleanField(default=False)
     recipient_type = models.CharField(max_length=50, choices=RECIPIENT_TYPES, default='NGO')
     num_beneficiaries = models.IntegerField(default=0, help_text="Number of people served daily")
+    storage_capacity = models.CharField(max_length=100, blank=True, default='Dry & Cold Storage')
+    food_requirements = models.TextField(blank=True, default='Cooked Meals, Fresh Produce, Packaged Food')
+    daily_prep_capacity = models.CharField(max_length=100, blank=True, default='150 meals/day')
 
     def get_recipient_type_display_name(self):
         return dict(self.RECIPIENT_TYPES).get(self.recipient_type, 'NGO')
+
+    def get_beneficiary_label(self):
+        labels = {
+            'ORPHANAGE': 'Children in Care',
+            'OLD_AGE_HOME': 'Elderly Residents',
+            'HOMELESS_SHELTER': 'Shelter Guests',
+            'SCHOOL': 'Enrolled Students',
+            'FOOD_BANK': 'Families Supported',
+            'COMMUNITY_KITCHEN': 'Daily Meals Distributed',
+            'DISASTER_RELIEF': 'Displaced Persons',
+            'CHARITABLE_ORG': 'Beneficiaries Served',
+            'NGO': 'Beneficiaries Served'
+        }
+        return labels.get(self.recipient_type, 'Beneficiaries Served')
 
     def __str__(self):
         return self.organization_name
@@ -77,9 +94,11 @@ class VolunteerProfile(models.Model):
     emergency_contact = models.CharField(max_length=50, blank=True, null=True)
     vehicle_type = models.CharField(max_length=50, blank=True, null=True)
     vehicle_details = models.CharField(max_length=255, blank=True, null=True)
+    vehicle_capacity = models.CharField(max_length=50, blank=True, default='50 kg')
     government_id = models.ImageField(upload_to='volunteer_ids/', blank=True, null=True)
     photo = models.ImageField(upload_to='volunteer_photos/', blank=True, null=True)
     availability = models.TextField(blank=True, null=True)
+    is_available = models.BooleanField(default=True, help_text="Online and ready to accept delivery tasks")
     is_verified = models.BooleanField(default=False)
     
     # Volunteer Trust System

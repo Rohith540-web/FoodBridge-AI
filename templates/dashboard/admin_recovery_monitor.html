@@ -1,0 +1,334 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Delivery Recovery Monitoring - FoodBridge AI{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-heart-pulse text-danger me-2"></i>Delivery Recovery Monitoring</h2>
+        <p class="text-muted small mb-0">AI-powered automatic volunteer reassignment, rescue countdown timers & multi-level recovery pipeline</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-dark rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#configModal">
+            <i class="fa-solid fa-sliders me-1"></i>Rescue Timer Settings
+        </button>
+        <a href="{% url 'admin_deliveries' %}" class="btn btn-outline-primary rounded-pill px-3 shadow-sm">
+            <i class="fa-solid fa-route me-1"></i>Live Map
+        </a>
+    </div>
+</div>
+
+<!-- Key Stat Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-danger">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 54px; height: 54px;">
+                    <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">Emergency Escalations</p>
+                    <h3 class="fw-bold mb-0 text-danger">{{ emergency_deliveries.count }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 54px; height: 54px;">
+                    <i class="fa-solid fa-clock fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">At-Risk / Awaiting</p>
+                    <h3 class="fw-bold mb-0 text-dark">{{ at_risk_deliveries.count }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="300">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 54px; height: 54px;">
+                    <i class="fa-solid fa-stopwatch fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">Rescue Timer Window</p>
+                    <h3 class="fw-bold mb-0">{{ config.response_timeout_seconds }}s</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="400">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 54px; height: 54px;">
+                    <i class="fa-solid fa-person-biking fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">Available Volunteers</p>
+                    <h3 class="fw-bold mb-0 text-success">{{ available_volunteers.count }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- At-Risk & Active Reassignment Table -->
+<div class="card border-0 shadow-sm rounded-4 mb-4" data-aos="fade-up">
+    <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-shield-virus text-danger me-2"></i>Active Recovery & At-Risk Deliveries</h5>
+            <small class="text-muted">Donations currently monitored by the delivery rescue timer and multi-level fallback pipeline</small>
+        </div>
+        <span class="badge bg-secondary rounded-pill px-3 py-2">{{ at_risk_deliveries.count }} Active Cases</span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Delivery & Food Item</th>
+                        <th class="py-3">Food Recipient</th>
+                        <th class="py-3">Current Handler</th>
+                        <th class="py-3">Recovery Level</th>
+                        <th class="py-3">Rescue Status</th>
+                        <th class="pe-4 py-3 text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deliv in at_risk_deliveries %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3">
+                            <div class="fw-bold text-dark mb-0">{{ deliv.donation.food_name }}</div>
+                            <small class="text-muted">Donor: <strong>{{ deliv.donation.donor.username }}</strong> ({{ deliv.donation.quantity }})</small>
+                            <div class="text-muted small" style="font-size: 0.72rem;">Safe deadline: {{ deliv.donation.pickup_deadline|date:"M d, H:i" }}</div>
+                        </td>
+
+                        <td class="py-3">
+                            {% if deliv.donation.reservation and deliv.donation.reservation.ngo %}
+                                <div class="fw-semibold text-dark">{{ deliv.donation.reservation.ngo.username }}</div>
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill" style="font-size: 0.7rem;">
+                                    {{ deliv.donation.reservation.ngo.ngo_profile.get_recipient_type_display|default:"Food Recipient" }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted fst-italic">Open on Rescue Board</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-3">
+                            {% if deliv.volunteer %}
+                                <div class="fw-semibold text-dark"><i class="fa-solid fa-person-biking text-warning me-1"></i>{{ deliv.volunteer.username }}</div>
+                                <small class="text-muted" style="font-size: 0.72rem;">Attempts: {{ deliv.reassignment_count }}</small>
+                            {% elif deliv.status == 'DONOR_SELF_DELIVERY' %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill"><i class="fa-solid fa-car me-1"></i>Donor Delivering</span>
+                            {% elif deliv.status == 'FOOD_RECIPIENT_SELF_DELIVERY' %}
+                                <span class="badge bg-info bg-opacity-10 text-info text-dark border border-info border-opacity-25 rounded-pill"><i class="fa-solid fa-van-shuttle me-1"></i>Recipient Collecting</span>
+                            {% else %}
+                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill">Unassigned</span>
+                            {% endif %}
+                        </td>
+
+                        <td class="py-3">
+                            <span class="badge rounded-pill px-3 py-1 
+                                {% if deliv.current_recovery_level == 1 %}bg-primary
+                                {% elif deliv.current_recovery_level == 2 %}bg-success
+                                {% elif deliv.current_recovery_level == 3 %}bg-info text-dark
+                                {% else %}bg-danger{% endif %}">
+                                Level {{ deliv.current_recovery_level }}
+                                {% if deliv.current_recovery_level == 1 %}(Volunteer)
+                                {% elif deliv.current_recovery_level == 2 %}(Donor)
+                                {% elif deliv.current_recovery_level == 3 %}(Recipient)
+                                {% else %}(Admin Intervention){% endif %}
+                            </span>
+                        </td>
+
+                        <td class="py-3">
+                            <div>
+                                <span class="badge rounded-pill px-3 py-1
+                                    {% if deliv.status == 'ADMIN_INTERVENTION_REQUIRED' %}bg-danger
+                                    {% elif deliv.status == 'DELIVERY_AT_RISK' %}bg-warning text-dark
+                                    {% elif deliv.status == 'AWAITING_ACCEPTANCE' %}bg-warning text-dark
+                                    {% elif deliv.status == 'REASSIGNMENT_IN_PROGRESS' %}bg-info text-dark
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ deliv.get_status_display }}
+                                </span>
+                            </div>
+                            {% if deliv.is_timer_active %}
+                            <small class="text-danger fw-bold d-block mt-1">
+                                <i class="fa-solid fa-stopwatch me-1"></i>Timer: {{ deliv.seconds_remaining }}s left
+                            </small>
+                            {% endif %}
+                        </td>
+
+                        <td class="pe-4 py-3 text-end">
+                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#overrideModal{{ deliv.id }}">
+                                <i class="fa-solid fa-wrench me-1"></i>Override
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- Override Modal -->
+                    <div class="modal fade" id="overrideModal{{ deliv.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 rounded-4 shadow">
+                                <div class="modal-header border-bottom">
+                                    <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-wrench text-danger me-2"></i>Admin Override - Delivery #{{ deliv.id }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <form action="{% url 'admin_delivery_override' deliv.id %}" method="post">
+                                    {% csrf_token %}
+                                    <div class="modal-body p-4 text-start">
+                                        <p class="small text-muted mb-3">Manually resolve or redirect this delivery to ensure food safety.</p>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Action Type</label>
+                                            <select name="action_type" class="form-select">
+                                                <option value="REASSIGN_VOLUNTEER">Reassign to Specific Volunteer</option>
+                                                <option value="RESOLVE_DONOR">Switch to Donor Self-Delivery</option>
+                                                <option value="RESOLVE_RECIPIENT">Switch to Recipient Self-Delivery</option>
+                                                <option value="MARK_DELIVERED">Manually Mark as DELIVERED</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Assign Volunteer (if reassigning)</label>
+                                            <select name="volunteer_id" class="form-select">
+                                                {% for vol in available_volunteers %}
+                                                <option value="{{ vol.id }}" {% if vol == deliv.volunteer %}selected{% endif %}>
+                                                    {{ vol.username }} (Trust: {{ vol.volunteer_profile.trust_score }}% | {{ vol.volunteer_profile.vehicle_type }})
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-semibold">Admin Notes / Reason</label>
+                                            <textarea name="admin_notes" class="form-control" rows="2" placeholder="Document reason for administrative override..."></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer border-top">
+                                        <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-danger rounded-pill px-4">Apply Override</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-circle-check fs-2 text-success opacity-75 mb-3 d-block"></i>
+                            <h6 class="fw-bold mb-1">No At-Risk Deliveries</h6>
+                            <p class="small mb-0">All active food distributions are running on schedule without volunteer timeout or escalation.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Chronological Delivery Recovery Audit Log -->
+<div class="card border-0 shadow-sm rounded-4" data-aos="fade-up">
+    <div class="card-header bg-white border-bottom p-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Delivery Recovery Audit Trail</h5>
+            <small class="text-muted">Automated chronological logs of assignments, rejections, timeouts, and fallbacks</small>
+        </div>
+        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">Real-Time Event Stream</span>
+    </div>
+
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Timestamp</th>
+                        <th class="py-3">Delivery ID</th>
+                        <th class="py-3">Food Item</th>
+                        <th class="py-3">Action Event</th>
+                        <th class="py-3">Handler / Volunteer</th>
+                        <th class="pe-4 py-3">Details / Audit Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recovery_logs %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3 text-muted small font-monospace">
+                            {{ log.timestamp|date:"M d, H:i:s" }}
+                        </td>
+                        <td class="py-3 fw-bold text-dark">#{{ log.delivery_id }}</td>
+                        <td class="py-3 fw-semibold">{{ log.delivery.donation.food_name }}</td>
+                        <td class="py-3">
+                            <span class="badge rounded-pill px-3 py-1
+                                {% if log.action == 'ACCEPTED' %}bg-success
+                                {% elif log.action == 'ASSIGNED' %}bg-primary
+                                {% elif log.action == 'REASSIGNED' %}bg-info text-dark
+                                {% elif log.action == 'TIMEOUT' %}bg-warning text-dark
+                                {% elif log.action == 'REJECTED' or log.action == 'CANCELLED' %}bg-danger
+                                {% elif log.action == 'ADMIN_ESCALATION' %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                                {{ log.get_action_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 text-dark small">
+                            {{ log.volunteer.username|default:"System / Alternative" }}
+                        </td>
+                        <td class="pe-4 py-3 text-muted small">
+                            {{ log.reason|default:"" }}
+                            {% if log.notes %}<div class="text-muted fst-italic" style="font-size: 0.72rem;">{{ log.notes }}</div>{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-list-check fs-2 opacity-50 mb-3 d-block"></i>
+                            <p class="mb-0">No recovery audit logs recorded yet.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Configuration Modal -->
+<div class="modal fade" id="configModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-sliders text-primary me-2"></i>Rescue Timer & Escalation Settings</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'admin_update_rescue_config' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body p-4 text-start">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Volunteer Response Timeout (Seconds)</label>
+                        <input type="number" name="response_timeout_seconds" class="form-control" value="{{ config.response_timeout_seconds }}" min="30" max="3600" required>
+                        <small class="text-muted">How long an assigned volunteer has to accept before automatic reassignment starts (e.g., 300 = 5 minutes).</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Max Volunteer Reassignment Attempts</label>
+                        <input type="number" name="max_reassignment_attempts" class="form-control" value="{{ config.max_reassignment_attempts }}" min="1" max="10" required>
+                        <small class="text-muted">Maximum backup volunteers to sequentially attempt before escalating to Level 2 (Donor Self-Delivery) and Level 5 (Admin).</small>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-gradient rounded-pill px-4">Save Configuration</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

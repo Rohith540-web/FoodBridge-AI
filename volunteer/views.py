@@ -1,34 +1,75 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
-from .models import Delivery
-from donations.models import Donation
+from django.contrib import messages
 from django.utils import timezone
+from django.db import transaction
+from django.db.models import Q
+
+from .models import Delivery, DeliveryRecoveryLog
+from donations.models import Donation
+from notifications.models import Notification
+from .recovery_engine import (
+    check_all_pending_rescue_timers,
+    trigger_reassignment_or_escalation,
+)
 
 @login_required
 def volunteer_deliveries(request):
     if request.user.role != 'VOLUNTEER':
         return redirect('dashboard_home')
         
-    # Get deliveries assigned to this volunteer
+    # Check and trigger any expired acceptance timers
+    check_all_pending_rescue_timers()
+
+    # Get deliveries associated with this volunteer
     deliveries = Delivery.objects.filter(volunteer=request.user).order_by('-assigned_at')
     
-    # Available for Pickup:
-    # Include reservations waiting for pickup, or assigned to demo user, so any active volunteer can claim it
+    # Specific pending assignment awaiting acceptance from this volunteer
+    pending_acceptance_delivery = deliveries.filter(
+        status='AWAITING_ACCEPTANCE'
+    ).select_related('donation', 'donation__donor').first()
+
+    # Active running deliveries
+    active_deliveries = deliveries.filter(status__in=['ASSIGNED', 'IN_TRANSIT'])
+    completed_deliveries = deliveries.filter(status='DELIVERED')
+
+    # Available for Pickup (Rescue Board):
+    # Include reservations waiting for volunteer pickup
     from ngo.models import Reservation
-    from django.db.models import Q
-    
     pending_reservations = Reservation.objects.filter(
         donation__status__in=['RESERVED', 'ASSIGNED']
     ).filter(
         Q(donation__delivery__isnull=True) | 
-        Q(donation__delivery__volunteer__username='volunteer_demo', donation__delivery__status='ASSIGNED')
+        Q(donation__delivery__volunteer__username='volunteer_demo', donation__delivery__status='ASSIGNED') |
+        Q(donation__delivery__status__in=['DELIVERY_AT_RISK', 'REASSIGNMENT_IN_PROGRESS', 'PENDING_ASSIGNMENT'])
     ).exclude(donation__delivery__volunteer=request.user).distinct().order_by('-reserved_at')
     
+    vol_profile = getattr(request.user, 'volunteer_profile', None)
+
     context = {
         'deliveries': deliveries,
-        'pending_reservations': pending_reservations
+        'pending_acceptance_delivery': pending_acceptance_delivery,
+        'active_deliveries': active_deliveries,
+        'completed_deliveries': completed_deliveries,
+        'pending_reservations': pending_reservations,
+        'vol_profile': vol_profile,
     }
     return render(request, 'volunteer/deliveries.html', context)
+
+
+@login_required
+def toggle_availability(request):
+    if request.user.role != 'VOLUNTEER':
+        return redirect('dashboard_home')
+
+    profile = getattr(request.user, 'volunteer_profile', None)
+    if profile:
+        profile.is_available = not profile.is_available
+        profile.save(update_fields=['is_available'])
+        status_text = "Online & Ready" if profile.is_available else "Offline / Unavailable"
+        messages.success(request, f"Availability status updated to: {status_text}")
+    return redirect('volunteer_deliveries')
+
 
 @login_required
 def accept_delivery(request, reservation_id):
@@ -36,10 +77,8 @@ def accept_delivery(request, reservation_id):
         return redirect('dashboard_home')
         
     from ngo.models import Reservation
-    from notifications.models import Notification
-    from django.contrib import messages
-    
     reservation = get_object_or_404(Reservation, id=reservation_id)
+    donation = reservation.donation
     
     # Save volunteer's verified live location if provided
     vol_lat = request.POST.get('volunteer_lat')
@@ -51,41 +90,131 @@ def accept_delivery(request, reservation_id):
             request.user.save(update_fields=['latitude', 'longitude'])
         except (ValueError, TypeError):
             pass
-    
-    # Check if another active volunteer already accepted it
-    existing_delivery = Delivery.objects.filter(donation=reservation.donation).first()
-    if existing_delivery and existing_delivery.volunteer and existing_delivery.volunteer != request.user and existing_delivery.volunteer.username != 'volunteer_demo':
-        messages.warning(request, f"Another volunteer ({existing_delivery.volunteer.username}) has already accepted delivery for '{reservation.donation.food_name}'.")
-        return redirect('volunteer_deliveries')
-        
-    # Claim or create delivery for this volunteer
-    if existing_delivery:
-        existing_delivery.volunteer = request.user
-        existing_delivery.status = 'ASSIGNED'
-        existing_delivery.save()
-    else:
-        existing_delivery = Delivery.objects.create(
-            donation=reservation.donation,
+
+    # Concurrency-safe atomic check & claim
+    with transaction.atomic():
+        existing_delivery = Delivery.objects.select_for_update().filter(donation=donation).first()
+
+        # Check if already locked by another active volunteer
+        if (existing_delivery and existing_delivery.volunteer and 
+            existing_delivery.volunteer != request.user and 
+            existing_delivery.volunteer.username != 'volunteer_demo' and
+            existing_delivery.status in ['ASSIGNED', 'IN_TRANSIT']):
+            messages.warning(request, f"Another volunteer ({existing_delivery.volunteer.username}) has already accepted delivery for '{donation.food_name}'.")
+            return redirect('volunteer_deliveries')
+
+        if existing_delivery:
+            existing_delivery.volunteer = request.user
+            existing_delivery.status = 'ASSIGNED'
+            existing_delivery.acceptance_deadline = None  # Cancel timer
+            existing_delivery.transport_type = 'VOLUNTEER'
+            existing_delivery.current_recovery_level = 1
+            existing_delivery.save()
+        else:
+            existing_delivery = Delivery.objects.create(
+                donation=donation,
+                volunteer=request.user,
+                status='ASSIGNED',
+                transport_type='VOLUNTEER',
+                current_recovery_level=1
+            )
+
+        donation.status = 'ASSIGNED'
+        donation.save()
+
+        DeliveryRecoveryLog.objects.create(
+            delivery=existing_delivery,
             volunteer=request.user,
-            status='ASSIGNED'
+            action='ACCEPTED',
+            level=1,
+            reason="Volunteer accepted food rescue task"
         )
 
-    # Notify the NGO
+    # Notify Recipient
     Notification.objects.create(
         user=reservation.ngo,
         title="Volunteer Accepted Delivery",
-        message=f"Volunteer {request.user.username} has verified live GPS location and accepted the delivery task for '{reservation.donation.food_name}'."
+        message=f"Volunteer {request.user.username} has verified GPS location and accepted delivery for '{donation.food_name}'."
     )
     
-    # Notify the Donor
+    # Notify Donor
     Notification.objects.create(
-        user=reservation.donation.donor,
+        user=donation.donor,
         title="Volunteer En Route for Pickup",
-        message=f"Volunteer {request.user.username} has verified location and is en route for pickup of '{reservation.donation.food_name}'."
+        message=f"Volunteer {request.user.username} accepted the delivery task for '{donation.food_name}'."
     )
     
-    messages.success(request, f"🎉 Live location verified! You have accepted delivery for '{reservation.donation.food_name}'. It is now active in your assignments below.")
+    messages.success(request, f"🎉 Live location verified! You have accepted delivery for '{donation.food_name}'. Active assignment created below.")
     return redirect('volunteer_deliveries')
+
+
+@login_required
+def claim_assigned_delivery(request, delivery_id):
+    """Direct acceptance when a volunteer clicks 'Accept Assignment' on an awaiting delivery with timer."""
+    if request.user.role != 'VOLUNTEER':
+        return redirect('dashboard_home')
+
+    with transaction.atomic():
+        delivery = Delivery.objects.select_for_update().filter(id=delivery_id).first()
+        if not delivery:
+            messages.error(request, "Delivery assignment not found.")
+            return redirect('volunteer_deliveries')
+
+        if delivery.status not in ['AWAITING_ACCEPTANCE', 'ASSIGNED', 'REASSIGNMENT_IN_PROGRESS']:
+            messages.warning(request, f"This delivery is already {delivery.get_status_display().lower()}.")
+            return redirect('volunteer_deliveries')
+
+        delivery.volunteer = request.user
+        delivery.status = 'ASSIGNED'
+        delivery.acceptance_deadline = None  # Cancel rescue countdown timer
+        delivery.save()
+
+        donation = delivery.donation
+        donation.status = 'ASSIGNED'
+        donation.save()
+
+        DeliveryRecoveryLog.objects.create(
+            delivery=delivery,
+            volunteer=request.user,
+            action='ACCEPTED',
+            level=1,
+            reason="Volunteer confirmed acceptance before timer expiration"
+        )
+
+    messages.success(request, f"Assignment confirmed for '{delivery.donation.food_name}'! Delivery rescue timer stopped.")
+    return redirect('volunteer_deliveries')
+
+
+@login_required
+def reject_delivery(request, delivery_id):
+    """Assigned volunteer rejects the incoming delivery assignment."""
+    if request.user.role != 'VOLUNTEER':
+        return redirect('dashboard_home')
+
+    delivery = get_object_or_404(Delivery, id=delivery_id, volunteer=request.user)
+    reason = request.POST.get('rejection_reason', 'Volunteer rejected assignment').strip() or 'Volunteer unavailable'
+
+    with transaction.atomic():
+        DeliveryRecoveryLog.objects.create(
+            delivery=delivery,
+            volunteer=request.user,
+            action='REJECTED',
+            level=delivery.current_recovery_level,
+            reason=reason
+        )
+
+        # Trigger automatic reassignment to next candidate or multi-level escalation
+        action_taken, next_candidate = trigger_reassignment_or_escalation(
+            delivery, reason=f"Rejected by {request.user.username}: {reason}"
+        )
+
+    if action_taken == 'REASSIGNED' and next_candidate:
+        messages.info(request, f"You rejected the assignment for '{delivery.donation.food_name}'. AI system automatically reassigned it to backup volunteer ({next_candidate.username}).")
+    else:
+        messages.warning(request, f"You rejected the assignment for '{delivery.donation.food_name}'. Delivery recovery escalated to backup transportation options.")
+
+    return redirect('volunteer_deliveries')
+
 
 @login_required
 def cancel_delivery(request, delivery_id):
@@ -94,28 +223,39 @@ def cancel_delivery(request, delivery_id):
         
     delivery = get_object_or_404(Delivery, id=delivery_id, volunteer=request.user)
     
-    # Only allow cancellation if still ASSIGNED (before physical pickup)
-    if delivery.status != 'ASSIGNED':
-        from django.contrib import messages
+    # Only allow cancellation if before physical pickup
+    if delivery.status in ['PICKED_UP', 'IN_TRANSIT', 'DELIVERED']:
         messages.error(request, "Cannot cancel this delivery once food pickup has started or completed.")
         return redirect('volunteer_deliveries')
         
     if request.method == 'POST':
-        donation = delivery.donation
-        from notifications.models import Notification
-        from django.contrib import messages
+        reason = request.POST.get('cancellation_reason', 'Volunteer had to cancel').strip() or 'Volunteer emergency cancellation'
         
-        # Notify the NGO
-        if hasattr(donation, 'reservation') and donation.reservation.ngo:
-            Notification.objects.create(
-                user=donation.reservation.ngo,
-                title="Volunteer Delivery Cancelled",
-                message=f"Volunteer {request.user.username} had to cancel the delivery for '{donation.food_name}'. It is now open for another volunteer to accept."
+        # Penalize trust score slightly for cancellation
+        profile = getattr(request.user, 'volunteer_profile', None)
+        if profile:
+            profile.cancelled_deliveries += 1
+            profile.trust_score = max(50, profile.trust_score - 3)
+            profile.save(update_fields=['cancelled_deliveries', 'trust_score'])
+
+        with transaction.atomic():
+            DeliveryRecoveryLog.objects.create(
+                delivery=delivery,
+                volunteer=request.user,
+                action='CANCELLED',
+                level=delivery.current_recovery_level,
+                reason=reason
             )
-            
-        food_name = donation.food_name
-        delivery.delete()
-        messages.success(request, f"Delivery assignment for '{food_name}' was cancelled. It is now open for other volunteers.")
+
+            # Trigger automatic reassignment rather than dropping delivery
+            action_taken, next_candidate = trigger_reassignment_or_escalation(
+                delivery, reason=f"Cancelled by {request.user.username}: {reason}"
+            )
+
+        if action_taken == 'REASSIGNED' and next_candidate:
+            messages.info(request, f"Delivery assignment for '{delivery.donation.food_name}' cancelled. AI Recovery reassigned it to backup volunteer ({next_candidate.username}).")
+        else:
+            messages.warning(request, f"Delivery assignment for '{delivery.donation.food_name}' cancelled. Escalated to alternative transportation options.")
         
     return redirect('volunteer_deliveries')
 

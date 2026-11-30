@@ -2,6 +2,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Avg, Count
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils import timezone
+from datetime import timedelta
 
 from donations.models import Donation
 from ngo.models import Reservation
@@ -37,6 +39,10 @@ def landing_page(request):
 def dashboard_home(request):
     user = request.user
 
+    # Process any pending rescue timers
+    from volunteer.recovery_engine import check_all_pending_rescue_timers
+    check_all_pending_rescue_timers()
+
     if user.role == 'DONOR':
         donor_donations = Donation.objects.filter(donor=user)
         total_donations = donor_donations.count()
@@ -55,8 +61,13 @@ def dashboard_home(request):
 
         # Upcoming scheduled pickup (waiting for volunteer arrival)
         upcoming_pickup = donor_donations.filter(
-            status__in=['RESERVED', 'ASSIGNED']
+            status__in=['RESERVED', 'ASSIGNED', 'AWAITING_ACCEPTANCE', 'DELIVERY_AT_RISK', 'REASSIGNMENT_IN_PROGRESS']
         ).select_related('delivery', 'delivery__volunteer', 'reservation', 'reservation__ngo').order_by('pickup_deadline').first()
+
+        # Delivery Management list for Donor
+        delivery_management_donations = donor_donations.filter(
+            reservation__isnull=False
+        ).select_related('delivery', 'delivery__volunteer', 'reservation', 'reservation__ngo').order_by('-created_at')[:8]
 
         context = {
             'total_donations': total_donations,
@@ -67,6 +78,7 @@ def dashboard_home(request):
             'recent_donations': recent_donations,
             'active_in_transit': active_in_transit,
             'upcoming_pickup': upcoming_pickup,
+            'delivery_management_donations': delivery_management_donations,
         }
         return render(request, 'dashboard/donor_home.html', context)
 
@@ -405,3 +417,223 @@ def admin_analytics(request):
         'ai_accuracy': ai_accuracy,
     }
     return render(request, 'dashboard/admin_analytics.html', context)
+
+
+@login_required
+def donor_self_deliver_action(request, donation_id):
+    if request.user.role != 'DONOR':
+        return redirect('dashboard_home')
+        
+    donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
+    if request.method == 'POST':
+        vehicle_info = request.POST.get('vehicle_info', 'Personal Vehicle').strip() or 'Personal Vehicle'
+        vehicle_reg = request.POST.get('vehicle_registration', '').strip()
+        departure_str = request.POST.get('estimated_departure')
+        arrival_str = request.POST.get('estimated_arrival')
+        contact_name = request.POST.get('contact_name', request.user.username).strip()
+        contact_phone = request.POST.get('contact_phone', request.user.phone_number or '').strip()
+        notes = request.POST.get('driver_notes', '').strip()
+
+        from django.utils.dateparse import parse_datetime
+        from datetime import timedelta
+        est_departure = parse_datetime(departure_str) if departure_str else timezone.now()
+        est_arrival = parse_datetime(arrival_str) if arrival_str else (timezone.now() + timedelta(hours=1))
+
+        if est_departure and timezone.is_naive(est_departure):
+            est_departure = timezone.make_aware(est_departure)
+        if est_arrival and timezone.is_naive(est_arrival):
+            est_arrival = timezone.make_aware(est_arrival)
+
+        # Get or create delivery for this donation
+        delivery = getattr(donation, 'delivery', None)
+        if not delivery:
+            delivery = Delivery.objects.create(
+                donation=donation,
+                status='DONOR_SELF_DELIVERY',
+                transport_type='DONOR',
+                current_recovery_level=2
+            )
+
+        from volunteer.recovery_engine import assign_donor_self_delivery
+        assign_donor_self_delivery(
+            delivery=delivery,
+            vehicle_info=vehicle_info,
+            vehicle_reg=vehicle_reg,
+            est_departure=est_departure,
+            est_arrival=est_arrival,
+            contact_name=contact_name,
+            contact_phone=contact_phone,
+            driver_notes=notes,
+        )
+        messages.success(request, f"🚗 Donor Self-Delivery scheduled for '{donation.food_name}'! Food recipient has been notified.")
+    return redirect('dashboard_home')
+
+
+@login_required
+def recipient_self_deliver_action(request, reservation_id):
+    if request.user.role != 'NGO':
+        return redirect('dashboard_home')
+        
+    reservation = get_object_or_404(Reservation, id=reservation_id, ngo=request.user)
+    donation = reservation.donation
+
+    if request.method == 'POST':
+        vehicle_info = request.POST.get('vehicle_info', 'Organisation Van').strip() or 'Organisation Van'
+        vehicle_reg = request.POST.get('vehicle_registration', '').strip()
+        departure_str = request.POST.get('estimated_departure')
+        arrival_str = request.POST.get('estimated_arrival')
+        contact_name = request.POST.get('contact_name', request.user.username).strip()
+        contact_phone = request.POST.get('contact_phone', request.user.phone_number or '').strip()
+        notes = request.POST.get('driver_notes', '').strip()
+
+        from django.utils.dateparse import parse_datetime
+        from datetime import timedelta
+        est_departure = parse_datetime(departure_str) if departure_str else timezone.now()
+        est_arrival = parse_datetime(arrival_str) if arrival_str else (timezone.now() + timedelta(hours=1))
+
+        if est_departure and timezone.is_naive(est_departure):
+            est_departure = timezone.make_aware(est_departure)
+        if est_arrival and timezone.is_naive(est_arrival):
+            est_arrival = timezone.make_aware(est_arrival)
+
+        delivery = getattr(donation, 'delivery', None)
+        if not delivery:
+            delivery = Delivery.objects.create(
+                donation=donation,
+                status='FOOD_RECIPIENT_SELF_DELIVERY',
+                transport_type='RECIPIENT',
+                current_recovery_level=3
+            )
+
+        from volunteer.recovery_engine import assign_recipient_self_delivery
+        assign_recipient_self_delivery(
+            delivery=delivery,
+            vehicle_info=vehicle_info,
+            vehicle_reg=vehicle_reg,
+            est_departure=est_departure,
+            est_arrival=est_arrival,
+            contact_name=contact_name,
+            contact_phone=contact_phone,
+            driver_notes=notes,
+        )
+        messages.success(request, f"🚚 Recipient-owned transport registered for '{donation.food_name}'. Donor has been notified of your pickup schedule.")
+    return redirect('ngo_reservations')
+
+
+@login_required
+def admin_recovery_monitor(request):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+        
+    from volunteer.recovery_engine import check_all_pending_rescue_timers
+    check_all_pending_rescue_timers()
+
+    from volunteer.models import Delivery, DeliveryRecoveryLog, DeliveryRescueConfig
+    config = DeliveryRescueConfig.get_config()
+
+    # Deliveries at risk / awaiting / reassigning
+    at_risk_deliveries = Delivery.objects.filter(
+        status__in=['DELIVERY_AT_RISK', 'AWAITING_ACCEPTANCE', 'REASSIGNMENT_IN_PROGRESS', 'ADMIN_INTERVENTION_REQUIRED']
+    ).select_related('donation', 'donation__donor', 'volunteer', 'donation__reservation', 'donation__reservation__ngo').order_by('-assigned_at')
+
+    # Unassigned deliveries
+    unassigned_deliveries = Delivery.objects.filter(
+        volunteer__isnull=True
+    ).exclude(status__in=['DELIVERED', 'CANCELLED']).select_related('donation', 'donation__donor')
+
+    # Emergency intervention required
+    emergency_deliveries = Delivery.objects.filter(
+        status='ADMIN_INTERVENTION_REQUIRED'
+    ).select_related('donation', 'donation__donor', 'donation__reservation')
+
+    # Available registered volunteers for manual reassignment
+    available_volunteers = CustomUser.objects.filter(
+        role='VOLUNTEER', is_active=True
+    ).select_related('volunteer_profile')
+
+    # Recent recovery logs
+    recovery_logs = DeliveryRecoveryLog.objects.select_related('delivery', 'volunteer', 'delivery__donation').order_by('-timestamp')[:35]
+
+    context = {
+        'config': config,
+        'at_risk_deliveries': at_risk_deliveries,
+        'unassigned_deliveries': unassigned_deliveries,
+        'emergency_deliveries': emergency_deliveries,
+        'available_volunteers': available_volunteers,
+        'recovery_logs': recovery_logs,
+    }
+    return render(request, 'dashboard/admin_recovery_monitor.html', context)
+
+
+@login_required
+def admin_delivery_override(request, delivery_id):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    delivery = get_object_or_404(Delivery, id=delivery_id)
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type', 'REASSIGN_VOLUNTEER')
+        notes = request.POST.get('admin_notes', 'Admin manual override').strip()
+
+        from django.db import transaction
+        with transaction.atomic():
+            if action_type == 'REASSIGN_VOLUNTEER':
+                volunteer_id = request.POST.get('volunteer_id')
+                vol = get_object_or_404(CustomUser, id=volunteer_id, role='VOLUNTEER')
+                from volunteer.recovery_engine import assign_candidate_with_timer
+                assign_candidate_with_timer(delivery, vol, reason=f"Admin Manual Override: {notes}")
+                messages.success(request, f"Delivery #{delivery.id} manually reassigned to {vol.username}.")
+
+            elif action_type == 'RESOLVE_DONOR':
+                delivery.status = 'DONOR_SELF_DELIVERY'
+                delivery.transport_type = 'DONOR'
+                delivery.current_recovery_level = 2
+                delivery.acceptance_deadline = None
+                delivery.save()
+                messages.success(request, f"Delivery #{delivery.id} set to Donor Self-Delivery.")
+
+            elif action_type == 'RESOLVE_RECIPIENT':
+                delivery.status = 'FOOD_RECIPIENT_SELF_DELIVERY'
+                delivery.transport_type = 'RECIPIENT'
+                delivery.current_recovery_level = 3
+                delivery.acceptance_deadline = None
+                delivery.save()
+                messages.success(request, f"Delivery #{delivery.id} set to Recipient Self-Delivery.")
+
+            elif action_type == 'MARK_DELIVERED':
+                delivery.status = 'DELIVERED'
+                delivery.delivered_at = timezone.now()
+                delivery.save()
+                delivery.donation.status = 'DELIVERED'
+                delivery.donation.save()
+                messages.success(request, f"Delivery #{delivery.id} manually marked as DELIVERED.")
+
+            from volunteer.models import DeliveryRecoveryLog
+            DeliveryRecoveryLog.objects.create(
+                delivery=delivery,
+                volunteer=request.user,
+                action='ADMIN_OVERRIDE',
+                level=5,
+                notes=f"Admin action: {action_type}. Notes: {notes}"
+            )
+
+    return redirect('admin_recovery_monitor')
+
+
+@login_required
+def admin_update_rescue_config(request):
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    if request.method == 'POST':
+        from volunteer.models import DeliveryRescueConfig
+        config = DeliveryRescueConfig.get_config()
+        try:
+            config.response_timeout_seconds = int(request.POST.get('response_timeout_seconds', 300))
+            config.max_reassignment_attempts = int(request.POST.get('max_reassignment_attempts', 3))
+            config.save()
+            messages.success(request, "Delivery rescue timer configuration updated successfully.")
+        except Exception as e:
+            messages.error(request, f"Failed to update config: {e}")
+
+    return redirect('admin_recovery_monitor')
