@@ -4,17 +4,22 @@
 
 {% block donor_content %}
 <div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
-    <h2 class="fw-bold mb-0">Dashboard Overview</h2>
-    <a href="{% url 'create_donation' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-plus me-2"></i>Donate Food</a>
+    <div>
+        <h2 class="fw-bold mb-1">Donor Dashboard</h2>
+        <p class="text-muted small mb-0">Welcome back, {{ user.username }}. Monitor your surplus food rescues and live deliveries.</p>
+    </div>
+    <a href="{% url 'create_donation' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm">
+        <i class="fa-solid fa-plus me-2"></i>Donate Food
+    </a>
 </div>
 
 <!-- Dashboard Cards -->
 <div class="row g-4 mb-5">
     <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i class="fa-solid fa-boxes-stacked fs-3"></i>
+                    <i class="fa-solid fa-hand-holding-heart fs-3"></i>
                 </div>
                 <div>
                     <p class="text-muted small fw-semibold text-uppercase mb-1">Total Donations</p>
@@ -25,13 +30,13 @@
     </div>
     
     <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i class="fa-solid fa-hourglass-half fs-3"></i>
+                    <i class="fa-solid fa-clock fs-3"></i>
                 </div>
                 <div>
-                    <p class="text-muted small fw-semibold text-uppercase mb-1">Pending Requests</p>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">Available Food</p>
                     <h3 class="fw-bold mb-0">{{ pending_requests }}</h3>
                 </div>
             </div>
@@ -39,14 +44,14 @@
     </div>
     
     <div class="col-md-3" data-aos="fade-up" data-aos-delay="300">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-4 d-flex align-items-center">
-                <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i class="fa-solid fa-check-double fs-3"></i>
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
+                    <i class="fa-solid fa-truck-fast fs-3"></i>
                 </div>
                 <div>
-                    <p class="text-muted small fw-semibold text-uppercase mb-1">Completed Donations</p>
-                    <h3 class="fw-bold mb-0">{{ completed_donations }}</h3>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">In Transit / Rescues</p>
+                    <h3 class="fw-bold mb-0">{{ in_transit_count|default:0 }}</h3>
                 </div>
             </div>
         </div>
@@ -56,11 +61,11 @@
         <div class="card border-0 shadow-sm rounded-4 h-100 bg-gradient text-white" style="background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
-                    <i class="fa-solid fa-robot fs-3"></i>
+                    <i class="fa-solid fa-circle-check fs-3"></i>
                 </div>
                 <div>
-                    <p class="small fw-semibold text-uppercase mb-1 text-white-50">Avg AI Score</p>
-                    <h3 class="fw-bold mb-0">{{ avg_ai_score|default:"0.0"|floatformat:1 }}</h3>
+                    <p class="small fw-semibold text-uppercase mb-1 text-white-50">Rescued &amp; Delivered</p>
+                    <h3 class="fw-bold mb-0">{{ completed_donations }}</h3>
                 </div>
             </div>
         </div>
@@ -74,7 +79,7 @@
             <div class="card-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h5 class="fw-bold mb-0">Recent Activity</h5>
-                    <a href="{% url 'donation_history' %}" class="btn btn-sm btn-outline-secondary rounded-pill">View All</a>
+                    <a href="{% url 'donation_history' %}" class="btn btn-sm btn-outline-secondary rounded-pill">View All Listings</a>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-borderless align-middle">
@@ -100,14 +105,38 @@
                                         </div>
                                     </div>
                                 </td>
-                                <td class="py-3 text-muted">{{ donation.created_at|date:"M d, Y" }}</td>
+                                <td class="py-3 text-muted small">{{ donation.created_at|date:"M d, Y" }}</td>
                                 <td class="py-3">
-                                    <span class="badge {% if donation.status == 'AVAILABLE' %}bg-warning{% elif donation.status == 'DELIVERED' %}bg-success{% else %}bg-info{% endif %} rounded-pill px-2">
-                                        {{ donation.get_status_display }}
-                                    </span>
+                                    {% if donation.status == 'AVAILABLE' %}
+                                        <span class="badge bg-warning text-dark rounded-pill px-3 py-1">Available</span>
+                                    {% elif donation.status == 'RESERVED' or donation.status == 'ASSIGNED' %}
+                                        <span class="badge bg-info text-dark rounded-pill px-3 py-1">Reserved</span>
+                                    {% elif donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                                        <span class="badge bg-primary rounded-pill px-3 py-1"><i class="fa-solid fa-truck-fast me-1"></i>Picked Up</span>
+                                    {% elif donation.status == 'DELIVERED' %}
+                                        <span class="badge bg-success rounded-pill px-3 py-1"><i class="fa-solid fa-check-double me-1"></i>Delivered</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary rounded-pill px-3 py-1">{{ donation.get_status_display }}</span>
+                                    {% endif %}
                                 </td>
                                 <td class="pe-3 py-3 text-end">
-                                    <a href="{% url 'food_details' donation.id %}" class="btn btn-sm btn-light rounded-circle text-primary"><i class="fa-solid fa-arrow-right"></i></a>
+                                    {% if donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                                        <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-sm btn-gradient rounded-pill px-3 shadow-sm" title="Track Volunteer Live">
+                                            <i class="fa-solid fa-map-location-dot me-1"></i>Track
+                                        </a>
+                                    {% elif donation.status == 'RESERVED' or donation.status == 'ASSIGNED' %}
+                                        <a href="{% url 'donation_history' %}?show_qr={{ donation.id }}" class="btn btn-sm btn-primary rounded-pill px-3 shadow-sm" title="View Pickup QR">
+                                            <i class="fa-solid fa-qrcode me-1"></i>QR
+                                        </a>
+                                    {% elif donation.status == 'DELIVERED' %}
+                                        <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3" title="View Delivery Timeline">
+                                            <i class="fa-solid fa-clock-rotate-left me-1"></i>Timeline
+                                        </a>
+                                    {% else %}
+                                        <a href="{% url 'food_details' donation.id %}" class="btn btn-sm btn-light rounded-circle text-primary" title="Details">
+                                            <i class="fa-solid fa-arrow-right"></i>
+                                        </a>
+                                    {% endif %}
                                 </td>
                             </tr>
                             {% empty %}
@@ -122,25 +151,53 @@
         </div>
     </div>
     
-    <!-- Next Pickup -->
+    <!-- Next Pickup / Active In-Transit Delivery -->
     <div class="col-md-4" data-aos="fade-up" data-aos-delay="600">
         <div class="card border-0 shadow-sm rounded-4 h-100">
             <div class="card-body p-4">
-                <h5 class="fw-bold mb-4">Upcoming Pickups</h5>
-                {% if upcoming_pickup %}
-                <div class="bg-light rounded-4 p-3 mb-3 border-start border-primary border-4">
+                <h5 class="fw-bold mb-4">Live Deliveries &amp; Pickups</h5>
+                
+                {% if active_in_transit %}
+                <!-- Food Picked Up and In Transit to NGO -->
+                <div class="bg-primary bg-opacity-10 rounded-4 p-3 mb-3 border-start border-primary border-4 shadow-sm">
                     <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h6 class="fw-bold mb-0">{{ upcoming_pickup.food_name }}</h6>
-                        <span class="badge bg-primary rounded-pill">Today</span>
+                        <h6 class="fw-bold mb-0 text-dark">{{ active_in_transit.food_name }}</h6>
+                        <span class="badge bg-primary rounded-pill"><i class="fa-solid fa-truck-fast me-1"></i>In Transit</span>
                     </div>
-                    <p class="text-muted small mb-2"><i class="fa-regular fa-clock me-1"></i> By {{ upcoming_pickup.pickup_deadline|time:"H:i" }}</p>
-                    <p class="text-muted small mb-3 text-truncate"><i class="fa-solid fa-location-dot me-1"></i> {{ upcoming_pickup.pickup_location }}</p>
-                    <a href="{% url 'track_volunteer' upcoming_pickup.id %}" class="btn btn-sm btn-outline-primary w-100 rounded-pill">Track Volunteer</a>
+                    <div class="alert alert-success py-1 px-2 small mb-2 rounded-2">
+                        <i class="fa-solid fa-circle-check text-success me-1"></i><strong>Scanned &amp; Picked Up!</strong>
+                    </div>
+                    <p class="text-muted small mb-1">
+                        <i class="fa-solid fa-motorcycle text-warning me-1"></i> Volunteer: <strong>{{ active_in_transit.delivery.volunteer.username }}</strong>
+                    </p>
+                    <p class="text-muted small mb-3 text-truncate">
+                        <i class="fa-solid fa-building-ngo text-primary me-1"></i> Destination: <strong>{{ active_in_transit.reservation.ngo.username }} Center</strong>
+                    </p>
+                    <a href="{% url 'track_volunteer' active_in_transit.id %}" class="btn btn-sm btn-gradient w-100 rounded-pill shadow-sm">
+                        <i class="fa-solid fa-map-location-dot me-1"></i> Track Live Location
+                    </a>
                 </div>
-                {% else %}
+                {% endif %}
+
+                {% if upcoming_pickup %}
+                <!-- Upcoming Scheduled Pickup (Waiting for Volunteer arrival) -->
+                <div class="bg-light rounded-4 p-3 mb-3 border-start border-warning border-4">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="fw-bold mb-0 text-dark">{{ upcoming_pickup.food_name }}</h6>
+                        <span class="badge bg-warning text-dark rounded-pill">Awaiting Pickup</span>
+                    </div>
+                    <p class="text-muted small mb-2"><i class="fa-regular fa-clock me-1"></i> Pickup Deadline: {{ upcoming_pickup.pickup_deadline|time:"H:i" }}</p>
+                    <p class="text-muted small mb-3 text-truncate"><i class="fa-solid fa-location-dot me-1"></i> {{ upcoming_pickup.pickup_location }}</p>
+                    <a href="{% url 'donation_history' %}?show_qr={{ upcoming_pickup.id }}" class="btn btn-sm btn-primary w-100 rounded-pill shadow-sm">
+                        <i class="fa-solid fa-qrcode me-1"></i> Show Pickup QR Code
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if not active_in_transit and not upcoming_pickup %}
                 <div class="text-center py-5">
                     <i class="fa-solid fa-box-open fs-1 text-muted opacity-50 mb-3"></i>
-                    <p class="text-muted mb-0">No pickups scheduled.</p>
+                    <p class="text-muted mb-0">No active pickups or deliveries.</p>
                 </div>
                 {% endif %}
             </div>

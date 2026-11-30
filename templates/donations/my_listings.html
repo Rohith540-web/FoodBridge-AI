@@ -26,45 +26,101 @@
         <div class="card h-100 border-0 shadow-sm custom-card overflow-hidden rounded-4">
             <div style="height: 180px; position: relative;">
                 <img src="{{ donation.image_url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ donation.food_name }}" onerror="this.onerror=null; this.src='/static/images/food/meals.jpg';">
-                <span class="badge {% if donation.status == 'AVAILABLE' %}bg-warning{% elif donation.status == 'DELIVERED' %}bg-success{% else %}bg-info{% endif %} position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">{{ donation.get_status_display }}</span>
+                {% if donation.status == 'AVAILABLE' %}
+                    <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">Available</span>
+                {% elif donation.status == 'RESERVED' or donation.status == 'ASSIGNED' %}
+                    <span class="badge bg-info text-dark position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill"><i class="fa-solid fa-clock me-1"></i>Reserved</span>
+                {% elif donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                    <span class="badge bg-primary position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill"><i class="fa-solid fa-truck-fast me-1"></i>Picked Up</span>
+                {% elif donation.status == 'DELIVERED' %}
+                    <span class="badge bg-success position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill"><i class="fa-solid fa-check-double me-1"></i>Delivered</span>
+                {% else %}
+                    <span class="badge bg-secondary position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">{{ donation.get_status_display }}</span>
+                {% endif %}
             </div>
             
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-3 text-truncate">{{ donation.food_name }}</h5>
                 <p class="text-muted small mb-2"><i class="fa-solid fa-box text-primary me-2"></i>{{ donation.quantity }}</p>
                 <p class="text-muted small mb-2"><i class="fa-solid fa-clock text-primary me-2"></i>Pickup By: {{ donation.pickup_deadline|date:"M d, H:i" }}</p>
-                <p class="text-muted small mb-4 text-truncate"><i class="fa-solid fa-location-dot text-primary me-2"></i>{{ donation.pickup_location }}</p>
+                <p class="text-muted small mb-3 text-truncate"><i class="fa-solid fa-location-dot text-primary me-2"></i>{{ donation.pickup_location }}</p>
                 
-                <div class="d-flex gap-2 mb-2">
-                    <a href="{% url 'edit_donation' donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill flex-fill"><i class="fa-solid fa-pen me-2"></i>Edit</a>
-                    <button class="btn btn-outline-danger btn-sm rounded-pill flex-fill" data-bs-toggle="modal" data-bs-target="#deleteModal{{ donation.id }}"><i class="fa-solid fa-trash me-2"></i>Delete</button>
-                </div>
-                <div class="d-grid gap-2">
-                    {% if donation.qr_code %}
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-primary btn-sm rounded-pill flex-fill shadow-sm" data-bs-toggle="modal" data-bs-target="#qrModal{{ donation.id }}">
-                                <i class="fa-solid fa-qrcode me-2"></i>View QR Code
-                            </button>
-                            <a href="{% url 'generate_qr' donation.id %}" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="Regenerate QR Code">
-                                <i class="fa-solid fa-arrows-rotate"></i>
-                            </a>
-                        </div>
-                    {% else %}
-                        <a href="{% url 'generate_qr' donation.id %}" class="btn btn-gradient btn-sm rounded-pill">
-                            <i class="fa-solid fa-qrcode me-2"></i>Generate QR
+                {% if donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                    <!-- In-Transit / Food Picked Up State -->
+                    <div class="alert alert-primary py-2 px-3 small rounded-3 mb-2 d-flex align-items-center justify-content-between">
+                        <span class="text-truncate">
+                            <i class="fa-solid fa-motorcycle text-warning me-1"></i> Picked Up by: <strong>{{ donation.delivery.volunteer.username|default:"Volunteer" }}</strong>
+                        </span>
+                        <span class="badge bg-primary rounded-pill"><i class="fa-solid fa-circle-dot fa-fade me-1"></i>En Route</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-gradient btn-sm rounded-pill shadow-sm">
+                            <i class="fa-solid fa-map-location-dot me-2"></i>Track Volunteer Live
                         </a>
-                    {% endif %}
-                    
-                    {% if donation.status == 'RESERVED' or donation.status == 'ASSIGNED' %}
-                        <button type="button" class="btn btn-outline-warning btn-sm rounded-pill mt-2" data-bs-toggle="modal" data-bs-target="#cancelResModal{{ donation.id }}">
-                            <i class="fa-solid fa-rotate-left me-1"></i>Cancel Reservation
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#qrModal{{ donation.id }}">
+                            <i class="fa-solid fa-receipt me-1"></i>View Scanned QR Receipt
                         </button>
-                    {% endif %}
-                    
-                    {% if donation.status == 'RESERVED' or donation.status == 'ASSIGNED' or donation.status == 'IN_TRANSIT' or donation.status == 'DELIVERED' or donation.status == 'PICKED_UP' %}
-                        <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-gradient btn-sm rounded-pill mt-2"><i class="fa-solid fa-map-location-dot me-2"></i>Track Volunteer</a>
-                    {% endif %}
-                </div>
+                    </div>
+                {% elif donation.status == 'DELIVERED' %}
+                    <!-- Delivered State -->
+                    <div class="alert alert-success py-2 px-3 small rounded-3 mb-2 text-center">
+                        <i class="fa-solid fa-check-double text-success me-1"></i><strong>Successfully Delivered to NGO!</strong>
+                    </div>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-outline-success btn-sm rounded-pill shadow-sm">
+                            <i class="fa-solid fa-clock-rotate-left me-2"></i>View Delivery Timeline
+                        </a>
+                    </div>
+                {% elif donation.status == 'RESERVED' or donation.status == 'ASSIGNED' %}
+                    <!-- Reserved State (Awaiting Pickup) -->
+                    <div class="alert alert-info py-2 px-3 small rounded-3 mb-2 d-flex align-items-center justify-content-between">
+                        <span class="text-truncate">
+                            <i class="fa-solid fa-building-ngo text-primary me-1"></i> Reserved by <strong>{{ donation.reservation.ngo.username }}</strong>
+                        </span>
+                        <span class="badge bg-warning text-dark rounded-pill">Awaiting Pickup</span>
+                    </div>
+                    <div class="d-grid gap-2">
+                        {% if donation.qr_code %}
+                            <button type="button" class="btn btn-primary btn-sm rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#qrModal{{ donation.id }}">
+                                <i class="fa-solid fa-qrcode me-2"></i>Show QR to Volunteer
+                            </button>
+                        {% else %}
+                            <a href="{% url 'generate_qr' donation.id %}" class="btn btn-gradient btn-sm rounded-pill shadow-sm">
+                                <i class="fa-solid fa-qrcode me-2"></i>Generate Pickup QR
+                            </a>
+                        {% endif %}
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-outline-primary btn-sm rounded-pill flex-fill">
+                                <i class="fa-solid fa-location-crosshairs me-1"></i>Track Approach
+                            </a>
+                            <button type="button" class="btn btn-outline-warning btn-sm rounded-pill flex-fill" data-bs-toggle="modal" data-bs-target="#cancelResModal{{ donation.id }}">
+                                <i class="fa-solid fa-rotate-left me-1"></i>Cancel
+                            </button>
+                        </div>
+                    </div>
+                {% else %}
+                    <!-- Available State -->
+                    <div class="d-flex gap-2 mb-2">
+                        <a href="{% url 'edit_donation' donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill flex-fill"><i class="fa-solid fa-pen me-2"></i>Edit</a>
+                        <button class="btn btn-outline-danger btn-sm rounded-pill flex-fill" data-bs-toggle="modal" data-bs-target="#deleteModal{{ donation.id }}"><i class="fa-solid fa-trash me-2"></i>Delete</button>
+                    </div>
+                    <div class="d-grid gap-2">
+                        {% if donation.qr_code %}
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-primary btn-sm rounded-pill flex-fill shadow-sm" data-bs-toggle="modal" data-bs-target="#qrModal{{ donation.id }}">
+                                    <i class="fa-solid fa-qrcode me-2"></i>View QR Code
+                                </button>
+                                <a href="{% url 'generate_qr' donation.id %}" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="Regenerate QR Code">
+                                    <i class="fa-solid fa-arrows-rotate"></i>
+                                </a>
+                            </div>
+                        {% else %}
+                            <a href="{% url 'generate_qr' donation.id %}" class="btn btn-gradient btn-sm rounded-pill">
+                                <i class="fa-solid fa-qrcode me-2"></i>Generate QR
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
             </div>
         </div>
     </div>
@@ -109,9 +165,19 @@
 
                 <!-- Modal Body -->
                 <div class="modal-body p-0 py-2">
-                    <p class="text-muted small mb-3">
-                        Show this QR code to the volunteer or NGO upon food collection for verification.
-                    </p>
+                    {% if donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                        <div class="alert alert-success py-2 px-3 small rounded-3 mb-3 text-start">
+                            <i class="fa-solid fa-circle-check text-success me-2"></i><strong>Verified &amp; Handed Over!</strong> This QR was successfully scanned by volunteer <strong>{{ donation.delivery.volunteer.username|default:"Volunteer" }}</strong> on pickup.
+                        </div>
+                    {% elif donation.status == 'DELIVERED' %}
+                        <div class="alert alert-success py-2 px-3 small rounded-3 mb-3 text-start">
+                            <i class="fa-solid fa-check-double text-success me-2"></i><strong>Delivery Complete!</strong> Verified and delivered to NGO center.
+                        </div>
+                    {% else %}
+                        <p class="text-muted small mb-3">
+                            Show this QR code to the volunteer or NGO upon food collection for verification.
+                        </p>
+                    {% endif %}
 
                     <!-- Big Centered High-Contrast QR Code Box -->
                     <div class="qr-display-container mx-auto mb-3" style="width: 300px; height: 300px;">

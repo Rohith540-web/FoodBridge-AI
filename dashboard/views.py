@@ -41,21 +41,31 @@ def dashboard_home(request):
         donor_donations = Donation.objects.filter(donor=user)
         total_donations = donor_donations.count()
         pending_requests = donor_donations.filter(status='AVAILABLE').count()
+        in_transit_count = donor_donations.filter(status__in=['PICKED_UP', 'IN_TRANSIT']).count()
         completed_donations = donor_donations.filter(status='DELIVERED').count()
         avg_score = donor_donations.exclude(freshness_score__isnull=True).aggregate(
             Avg('freshness_score')
         )['freshness_score__avg']
         recent_donations = donor_donations.order_by('-created_at')[:5]
+
+        # Active in-transit donation (food already collected by volunteer)
+        active_in_transit = donor_donations.filter(
+            status__in=['PICKED_UP', 'IN_TRANSIT']
+        ).select_related('delivery', 'delivery__volunteer', 'reservation', 'reservation__ngo').first()
+
+        # Upcoming scheduled pickup (waiting for volunteer arrival)
         upcoming_pickup = donor_donations.filter(
             status__in=['RESERVED', 'ASSIGNED']
-        ).order_by('pickup_deadline').first()
+        ).select_related('delivery', 'delivery__volunteer', 'reservation', 'reservation__ngo').order_by('pickup_deadline').first()
 
         context = {
             'total_donations': total_donations,
             'pending_requests': pending_requests,
+            'in_transit_count': in_transit_count,
             'completed_donations': completed_donations,
             'avg_ai_score': round(avg_score, 1) if avg_score else None,
             'recent_donations': recent_donations,
+            'active_in_transit': active_in_transit,
             'upcoming_pickup': upcoming_pickup,
         }
         return render(request, 'dashboard/donor_home.html', context)
@@ -69,6 +79,8 @@ def dashboard_home(request):
         recent_reservations = ngo_reservations.order_by('-reserved_at')[:5]
         incoming_delivery = ngo_reservations.exclude(
             donation__status='DELIVERED'
+        ).select_related(
+            'donation', 'donation__delivery', 'donation__delivery__volunteer', 'donation__donor'
         ).order_by('reserved_at').first()
 
         context = {

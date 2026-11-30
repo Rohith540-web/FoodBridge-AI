@@ -15,18 +15,38 @@
             <div class="glass-card h-100 p-0 overflow-hidden">
                 <div style="height: 200px; overflow: hidden; position: relative;">
                     <img src="{{ donation.image_url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ donation.food_name }}" onerror="this.onerror=null; this.src='/static/images/food/meals.jpg';">
-                    <span class="badge bg-success position-absolute top-0 end-0 m-3">{{ donation.get_status_display }}</span>
+                    {% if donation.status == 'AVAILABLE' %}
+                        <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">Available</span>
+                    {% elif donation.status == 'RESERVED' or donation.status == 'ASSIGNED' %}
+                        <span class="badge bg-info text-dark position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill"><i class="fa-solid fa-clock me-1"></i>Reserved</span>
+                    {% elif donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                        <span class="badge bg-primary position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill"><i class="fa-solid fa-truck-fast me-1"></i>Picked Up</span>
+                    {% elif donation.status == 'DELIVERED' %}
+                        <span class="badge bg-success position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill"><i class="fa-solid fa-check-double me-1"></i>Delivered</span>
+                    {% else %}
+                        <span class="badge bg-secondary position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">{{ donation.get_status_display }}</span>
+                    {% endif %}
                 </div>
                 <div class="p-4">
                     <h5 class="fw-bold">{{ donation.food_name }}</h5>
                     <p class="text-muted small mb-2"><i class="fa-solid fa-clock me-1"></i> Pickup By: {{ donation.pickup_deadline|date:"M d, Y H:i" }}</p>
                     <p class="text-muted small mb-3"><i class="fa-solid fa-location-dot me-1"></i> {{ donation.pickup_location|truncatechars:30 }}</p>
                     
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-center gap-2">
                         <span class="fw-bold text-primary">{{ donation.quantity }}</span>
-                        {% if donation.qr_code %}
-                            <button class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#qrModal{{ donation.id }}">View QR</button>
-                        {% endif %}
+                        <div class="d-flex gap-2">
+                            {% if donation.status == 'PICKED_UP' or donation.status == 'IN_TRANSIT' %}
+                                <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-sm btn-gradient rounded-pill px-3 shadow-sm">
+                                    <i class="fa-solid fa-map-location-dot me-1"></i>Track Live
+                                </a>
+                            {% elif donation.status == 'DELIVERED' %}
+                                <a href="{% url 'track_volunteer' donation.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                    <i class="fa-solid fa-check-double me-1"></i>Delivered
+                                </a>
+                            {% elif donation.qr_code %}
+                                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#qrModal{{ donation.id }}">View QR</button>
+                            {% endif %}
+                        </div>
                     </div>
                 </div>
             </div>

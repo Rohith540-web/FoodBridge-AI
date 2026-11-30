@@ -128,14 +128,43 @@
             <div class="card-body p-4">
                 <h5 class="fw-bold mb-4">Incoming Delivery</h5>
                 {% if incoming_delivery %}
-                <div class="bg-light rounded-4 p-3 mb-3 border-start border-success border-4">
+                <div class="bg-light rounded-4 p-3 mb-3 border-start {% if incoming_delivery.donation.status == 'PICKED_UP' or incoming_delivery.donation.status == 'IN_TRANSIT' %}border-primary bg-primary bg-opacity-10{% else %}border-success{% endif %} border-4 shadow-sm">
                     <div class="d-flex justify-content-between align-items-start mb-2">
-                        <h6 class="fw-bold mb-0">{{ incoming_delivery.donation.food_name }}</h6>
-                        <span class="badge bg-success rounded-pill">Today</span>
+                        <h6 class="fw-bold mb-0 text-dark">{{ incoming_delivery.donation.food_name }}</h6>
+                        {% if incoming_delivery.donation.status == 'PICKED_UP' or incoming_delivery.donation.status == 'IN_TRANSIT' %}
+                            <span class="badge bg-primary rounded-pill"><i class="fa-solid fa-truck-fast me-1"></i>En Route</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark rounded-pill">{{ incoming_delivery.donation.get_status_display }}</span>
+                        {% endif %}
                     </div>
-                    <p class="text-muted small mb-2"><i class="fa-regular fa-clock me-1"></i> ETA: 15 mins</p>
-                    <p class="text-muted small mb-3 text-truncate"><i class="fa-solid fa-user me-1"></i> Vol: {{ incoming_delivery.volunteer.username|default:"Assigning..." }}</p>
-                    <a href="{% url 'ngo_track_volunteer' incoming_delivery.donation.id %}" class="btn btn-sm btn-outline-success w-100 rounded-pill">Track Volunteer</a>
+                    
+                    {% if incoming_delivery.donation.status == 'PICKED_UP' or incoming_delivery.donation.status == 'IN_TRANSIT' %}
+                        <div class="alert alert-success py-1 px-2 small mb-2 rounded-2">
+                            <i class="fa-solid fa-circle-check text-success me-1"></i><strong>Food Picked Up by Volunteer!</strong>
+                        </div>
+                    {% endif %}
+                    
+                    <p class="text-muted small mb-1">
+                        <i class="fa-solid fa-motorcycle text-warning me-1"></i> Volunteer: <strong>{{ incoming_delivery.donation.delivery.volunteer.username|default:"Awaiting Assignment" }}</strong>
+                    </p>
+                    <p class="text-muted small mb-3 text-truncate">
+                        <i class="fa-solid fa-shop text-success me-1"></i> From Donor: <strong>{{ incoming_delivery.donation.donor.username }}</strong>
+                    </p>
+                    
+                    <div class="d-grid gap-2">
+                        {% if incoming_delivery.donation.status == 'PICKED_UP' or incoming_delivery.donation.status == 'IN_TRANSIT' %}
+                            <a href="{% url 'ngo_qr_scanner' incoming_delivery.donation.id %}" class="btn btn-sm btn-gradient rounded-pill shadow-sm">
+                                <i class="fa-solid fa-qrcode me-1"></i> Verify Food Arrival (QR Scan)
+                            </a>
+                            <a href="{% url 'ngo_track_volunteer' incoming_delivery.donation.id %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                <i class="fa-solid fa-map-location-dot me-1"></i> Track Live Location
+                            </a>
+                        {% else %}
+                            <a href="{% url 'ngo_track_volunteer' incoming_delivery.donation.id %}" class="btn btn-sm btn-outline-success rounded-pill">
+                                <i class="fa-solid fa-map-location-dot me-1"></i> Track Volunteer
+                            </a>
+                        {% endif %}
+                    </div>
                 </div>
                 {% else %}
                 <div class="text-center py-5">

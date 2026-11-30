@@ -80,7 +80,9 @@
                             <i class="fa-solid fa-map-location-dot fs-1"></i>
                         </div>
                         <h5 class="fw-bold">{{ current_delivery.donation.food_name }}</h5>
-                        <span class="badge bg-warning rounded-pill px-3">{{ current_delivery.get_status_display }}</span>
+                        <span class="badge {% if current_delivery.status == 'IN_TRANSIT' %}bg-primary{% else %}bg-warning text-dark{% endif %} rounded-pill px-3 py-1">
+                            <i class="fa-solid {% if current_delivery.status == 'IN_TRANSIT' %}fa-truck-fast{% else %}fa-clock{% endif %} me-1"></i>{{ current_delivery.get_status_display }}
+                        </span>
                     </div>
                 </div>
                 <div class="col-md-8">
@@ -92,17 +94,17 @@
                             </div>
                             <div class="col-sm-6">
                                 <p class="text-muted small text-uppercase fw-bold mb-1">Deliver To (NGO)</p>
-                                <p class="mb-0 fw-semibold"><i class="fa-solid fa-location-dot text-success me-2"></i>NGO Center</p>
+                                <p class="mb-0 fw-semibold"><i class="fa-solid fa-location-dot text-success me-2"></i>{{ current_delivery.donation.reservation.ngo.username }} Center</p>
                             </div>
                         </div>
                         
-                        <div class="d-flex gap-3">
-                            <a href="{% url 'volunteer_navigation' current_delivery.id %}" class="btn btn-primary rounded-pill px-4"><i class="fa-solid fa-location-arrow me-2"></i>Start Navigation</a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="{% url 'volunteer_navigation' current_delivery.id %}" class="btn btn-primary rounded-pill px-4"><i class="fa-solid fa-location-arrow me-2"></i>Live Navigation</a>
                             
                             {% if current_delivery.status == 'ASSIGNED' %}
-                                <a href="{% url 'pickup_qr_scanner' current_delivery.id %}" class="btn btn-outline-success rounded-pill px-4"><i class="fa-solid fa-camera me-2"></i>Scan Pickup QR</a>
+                                <a href="{% url 'pickup_qr_scanner' current_delivery.id %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-qrcode me-2"></i>Scan Pickup QR</a>
                             {% elif current_delivery.status == 'IN_TRANSIT' %}
-                                <a href="{% url 'delivery_qr_scanner' current_delivery.id %}" class="btn btn-gradient rounded-pill px-4"><i class="fa-solid fa-camera me-2"></i>Scan Delivery QR</a>
+                                <a href="{% url 'delivery_qr_scanner' current_delivery.id %}" class="btn btn-success rounded-pill px-4 shadow-sm"><i class="fa-solid fa-qrcode me-2"></i>Scan Delivery QR (At NGO)</a>
                             {% endif %}
                         </div>
                     </div>
