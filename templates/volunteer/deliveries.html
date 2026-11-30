@@ -346,7 +346,12 @@
                                             <i class="fa-solid fa-xmark me-1"></i> Cancel
                                         </button>
                                     {% elif delivery.status == 'IN_TRANSIT' %}
-                                        <a href="{% url 'delivery_qr_scanner' delivery.id %}" class="btn btn-sm btn-success rounded-pill"><i class="fa-solid fa-qrcode me-1"></i> Scan Delivery</a>
+                                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModal{{ delivery.id }}" title="Show QR code to NGO upon arrival">
+                                            <i class="fa-solid fa-qrcode me-1"></i> Show Handover QR
+                                        </button>
+                                        <a href="{% url 'delivery_qr_scanner' delivery.id %}" class="btn btn-sm btn-success rounded-pill shadow-sm">
+                                            <i class="fa-solid fa-camera me-1"></i> Scan Delivery QR
+                                        </a>
                                     {% else %}
                                         <a href="{% url 'delivery_success' delivery.id %}" class="btn btn-sm btn-outline-success rounded-pill shadow-sm"><i class="fa-solid fa-award me-1"></i> View Certificate</a>
                                     {% endif %}
@@ -368,8 +373,28 @@
     </div>
 </div>
 
-<!-- Cancel Delivery Modals -->
+<!-- Cancel Delivery & Handover QR Modals -->
 {% for delivery in deliveries %}
+    {% if delivery.status == 'IN_TRANSIT' %}
+    <div class="modal fade" id="handoverQrModal{{ delivery.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 rounded-4 shadow-lg text-center p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="modal-title fw-bold text-primary mb-0"><i class="fa-solid fa-qrcode me-2"></i>Delivery Handover QR</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <p class="text-muted small mb-3">Present this QR code to the NGO staff upon arrival to verify food handover.</p>
+                <div class="bg-white p-3 rounded-4 shadow-sm border d-inline-block mx-auto mb-3">
+                    <img src="{% url 'serve_qr_code' delivery.donation.id %}" alt="QR Code" class="img-fluid" style="width: 220px; height: 220px; object-fit: contain;">
+                </div>
+                <h6 class="fw-bold text-dark mb-1">{{ delivery.donation.food_name }}</h6>
+                <small class="text-muted d-block mb-3">Delivering to: {{ delivery.donation.reservation.ngo.username }} Center</small>
+                <button type="button" class="btn btn-gradient rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     {% if delivery.status == 'ASSIGNED' %}
     <div class="modal fade" id="cancelDeliveryModal{{ delivery.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

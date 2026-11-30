@@ -260,7 +260,7 @@ def qr_scanner(request, donation_id):
                 messages.error(request, f"Scanned QR Code does not match donation #{donation.id} ({donation.food_name}). Please scan the correct QR code.")
                 return redirect('ngo_qr_scanner', donation_id=donation.id)
 
-        donation.status = 'PICKED_UP'
+        donation.status = 'DELIVERED'
         donation.save()
         
         if hasattr(donation, 'delivery'):
@@ -270,7 +270,7 @@ def qr_scanner(request, donation_id):
             donation.delivery.save()
             
         from django.contrib import messages
-        messages.success(request, f"QR Verification Successful! Food '{donation.food_name}' marked as received.")
+        messages.success(request, f"QR Verification Successful! Food '{donation.food_name}' marked as received and delivered.")
         return redirect('ngo_reservations')
         
     return render(request, 'ngo/qr_scanner.html', {'donation': donation})

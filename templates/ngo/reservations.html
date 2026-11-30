@@ -65,10 +65,15 @@
                             <span class="badge bg-primary rounded-pill"><i class="fa-solid fa-circle-dot fa-fade me-1"></i>In Transit</span>
                         </div>
                         <div class="d-grid gap-2">
-                            <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill shadow-sm">
-                                <i class="fa-solid fa-qrcode me-1"></i> Verify Food Arrival (QR Scan)
-                            </a>
-                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-primary btn-sm rounded-pill">
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill flex-fill shadow-sm" data-bs-toggle="modal" data-bs-target="#receiveQrModal{{ reservation.id }}">
+                                    <i class="fa-solid fa-qrcode me-1"></i> Show Receiving QR
+                                </button>
+                                <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill flex-fill shadow-sm">
+                                    <i class="fa-solid fa-camera me-1"></i> Scan Volunteer QR
+                                </a>
+                            </div>
+                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill">
                                 <i class="fa-solid fa-map-location-dot me-1"></i> Track Live Location
                             </a>
                         </div>
@@ -92,6 +97,27 @@
             </div>
         </div>
     </div>
+
+    <!-- Receive QR Modal (Shown to arriving volunteer) -->
+    {% if reservation.donation.status == 'PICKED_UP' or reservation.donation.status == 'IN_TRANSIT' %}
+    <div class="modal fade" id="receiveQrModal{{ reservation.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+            <div class="modal-content border-0 rounded-4 shadow-lg text-center p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="modal-title fw-bold text-success mb-0"><i class="fa-solid fa-qrcode me-2"></i>NGO Receiving QR</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <p class="text-muted small mb-3">Present this QR code to the volunteer when they arrive to complete delivery handover.</p>
+                <div class="bg-white p-3 rounded-4 shadow-sm border d-inline-block mx-auto mb-3">
+                    <img src="{% url 'serve_qr_code' reservation.donation.id %}" alt="QR Code" class="img-fluid" style="width: 220px; height: 220px; object-fit: contain;">
+                </div>
+                <h6 class="fw-bold text-dark mb-1">{{ reservation.donation.food_name }}</h6>
+                <small class="text-muted d-block mb-3">Delivered by: {{ reservation.donation.delivery.volunteer.username|default:"Volunteer" }}</small>
+                <button type="button" class="btn btn-gradient rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
     <!-- Assign / Change Volunteer Modal -->
     {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' %}
