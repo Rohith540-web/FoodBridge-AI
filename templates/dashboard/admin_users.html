@@ -60,22 +60,22 @@
     <div class="card-header bg-white border-bottom p-0">
         <ul class="nav nav-tabs nav-fill" id="userTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active py-3 fw-bold text-dark border-0 border-bottom border-3 border-primary rounded-0" id="donors-tab" data-bs-toggle="tab" data-bs-target="#donors" type="button" role="tab">
+                <button class="nav-link {% if active_tab == 'donors' %}active text-dark border-primary{% else %}text-secondary border-transparent{% endif %} py-3 fw-bold border-0 border-bottom border-3 rounded-0" id="donors-tab" data-bs-toggle="tab" data-bs-target="#donors" data-tab-key="donors" type="button" role="tab">
                     <i class="fa-solid fa-hand-holding-heart me-2 text-primary"></i>Donors ({{ donors.count }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link py-3 fw-bold text-secondary border-0 border-bottom border-3 border-transparent rounded-0" id="ngos-tab" data-bs-toggle="tab" data-bs-target="#ngos" type="button" role="tab">
+                <button class="nav-link {% if active_tab == 'ngos' %}active text-dark border-primary{% else %}text-secondary border-transparent{% endif %} py-3 fw-bold border-0 border-bottom border-3 rounded-0" id="ngos-tab" data-bs-toggle="tab" data-bs-target="#ngos" data-tab-key="ngos" type="button" role="tab">
                     <i class="fa-solid fa-hands-holding-child me-2 text-success"></i>Food Recipients ({{ ngos.count }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link py-3 fw-bold text-secondary border-0 border-bottom border-3 border-transparent rounded-0" id="volunteers-tab" data-bs-toggle="tab" data-bs-target="#volunteers" type="button" role="tab">
+                <button class="nav-link {% if active_tab == 'volunteers' %}active text-dark border-primary{% else %}text-secondary border-transparent{% endif %} py-3 fw-bold border-0 border-bottom border-3 rounded-0" id="volunteers-tab" data-bs-toggle="tab" data-bs-target="#volunteers" data-tab-key="volunteers" type="button" role="tab">
                     <i class="fa-solid fa-motorcycle me-2 text-warning"></i>Volunteers ({{ volunteers.count }})
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link py-3 fw-bold text-secondary border-0 border-bottom border-3 border-transparent rounded-0 text-primary" id="map-tab" data-bs-toggle="tab" data-bs-target="#city-map" type="button" role="tab">
+                <button class="nav-link {% if active_tab == 'city-map' %}active text-dark border-primary{% else %}text-secondary border-transparent{% endif %} py-3 fw-bold border-0 border-bottom border-3 rounded-0 text-primary" id="map-tab" data-bs-toggle="tab" data-bs-target="#city-map" data-tab-key="city-map" type="button" role="tab">
                     <i class="fa-solid fa-map-location-dot me-2 text-danger"></i>🗺️ City Users Map View
                 </button>
             </li>
@@ -86,22 +86,22 @@
         <div class="tab-content" id="userTabsContent">
             
             <!-- Donors Tab -->
-            <div class="tab-pane fade show active" id="donors" role="tabpanel">
-                {% include 'dashboard/partials/_user_table.html' with users=donors role_color='primary' %}
+            <div class="tab-pane fade {% if active_tab == 'donors' %}show active{% endif %}" id="donors" role="tabpanel">
+                {% include 'dashboard/partials/_user_table.html' with users=donors role_color='primary' tab_name='donors' %}
             </div>
             
             <!-- NGOs Tab -->
-            <div class="tab-pane fade" id="ngos" role="tabpanel">
-                {% include 'dashboard/partials/_user_table.html' with users=ngos role_color='success' %}
+            <div class="tab-pane fade {% if active_tab == 'ngos' %}show active{% endif %}" id="ngos" role="tabpanel">
+                {% include 'dashboard/partials/_user_table.html' with users=ngos role_color='success' tab_name='ngos' %}
             </div>
             
             <!-- Volunteers Tab -->
-            <div class="tab-pane fade" id="volunteers" role="tabpanel">
-                {% include 'dashboard/partials/_user_table.html' with users=volunteers role_color='warning' %}
+            <div class="tab-pane fade {% if active_tab == 'volunteers' %}show active{% endif %}" id="volunteers" role="tabpanel">
+                {% include 'dashboard/partials/_user_table.html' with users=volunteers role_color='warning' tab_name='volunteers' %}
             </div>
 
             <!-- Master Map Tab -->
-            <div class="tab-pane fade p-4" id="city-map" role="tabpanel">
+            <div class="tab-pane fade p-4 {% if active_tab == 'city-map' %}show active{% endif %}" id="city-map" role="tabpanel">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="d-flex align-items-center gap-3">
                         <span class="small fw-bold text-muted text-uppercase">Map Filters:</span>
@@ -127,15 +127,22 @@
 </div>
 
 <script>
-    // Tab switching styles
-    document.querySelectorAll('.nav-link').forEach(link => {
-        link.addEventListener('click', function() {
-            document.querySelectorAll('.nav-link').forEach(l => {
+    // Tab switching styles + preserve active tab in URL and Bootstrap state
+    document.querySelectorAll('#userTabs .nav-link').forEach(link => {
+        link.addEventListener('shown.bs.tab', function() {
+            document.querySelectorAll('#userTabs .nav-link').forEach(l => {
                 l.classList.remove('text-dark', 'border-primary');
                 l.classList.add('text-secondary', 'border-transparent');
             });
             this.classList.remove('text-secondary', 'border-transparent');
             this.classList.add('text-dark', 'border-primary');
+
+            const tabKey = this.getAttribute('data-tab-key');
+            if (tabKey && window.history && window.history.replaceState) {
+                const url = new URL(window.location);
+                url.searchParams.set('tab', tabKey);
+                window.history.replaceState({}, document.title, url.pathname + '?' + url.searchParams.toString());
+            }
 
             // Invalidate map size when Map tab is opened
             if (this.id === 'map-tab') {
@@ -148,6 +155,22 @@
                 }, 200);
             }
         });
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const params = new URLSearchParams(window.location.search);
+        const tabParam = params.get('tab');
+        if (tabParam) {
+            const btn = document.querySelector(`#userTabs .nav-link[data-tab-key="${tabParam}"]`);
+            if (btn && window.bootstrap) {
+                bootstrap.Tab.getOrCreateInstance(btn).show();
+            }
+        }
+        {% if active_tab == 'city-map' %}
+        setTimeout(function() {
+            if (!window.adminMasterMap) initAdminUsersMap();
+        }, 200);
+        {% endif %}
     });
 
     const usersData = {{ users_map_json|safe }};

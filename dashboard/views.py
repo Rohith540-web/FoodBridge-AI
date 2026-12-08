@@ -111,14 +111,45 @@ def dashboard_home(request):
         return render(request, 'dashboard/ngo_home.html', context)
 
     if user.role == 'VOLUNTEER':
+        from django.db.models import Sum
+        from volunteer.models import VolunteerRewardTransaction
+        from volunteer.rewards_service import preview_expected_reward
+        from ai_module.priority import compute_priority_breakdown, haversine_km
+
         volunteer_deliveries = Delivery.objects.filter(volunteer=user)
         completed_deliveries = volunteer_deliveries.filter(status='DELIVERED').count()
-        active_deliveries = volunteer_deliveries.exclude(status='DELIVERED').count()
-        reward_points = completed_deliveries * 50
-        trust_score = min(100, 80 + completed_deliveries * 2)
+        active_deliveries = volunteer_deliveries.exclude(status__in=['DELIVERED', 'COLLECTED', 'CANCELLED', 'REJECTED']).count()
+
+        tx_qs = VolunteerRewardTransaction.objects.filter(volunteer=user, status='CREDITED')
+        reward_points = tx_qs.aggregate(total=Sum('total_points'))['total']
+        if reward_points is None:
+            reward_points = completed_deliveries * 25
+
+        vol_profile = getattr(user, 'volunteer_profile', None)
+        trust_score = vol_profile.trust_score if vol_profile else min(100, 80 + completed_deliveries * 2)
         current_delivery = volunteer_deliveries.exclude(
-            status='DELIVERED'
+            status__in=['DELIVERED', 'COLLECTED', 'CANCELLED', 'REJECTED']
         ).order_by('assigned_at').first()
+
+        # Priority donations count & top recommendations preview
+        open_res = Reservation.objects.filter(
+            donation__status__in=['RESERVED', 'ASSIGNED'],
+            donation__delivery_method='VOLUNTEER_DELIVERY',
+            transport_mode='VOLUNTEER',
+            donation__pickup_deadline__gt=timezone.now(),
+        ).filter(
+            donation__delivery__isnull=True
+        ).select_related('donation', 'ngo', 'ngo__ngo_profile')[:6]
+
+        recommended_preview = []
+        for res in open_res:
+            bd = compute_priority_breakdown(res.donation, recipient_user=res.ngo)
+            if bd['eligible']:
+                res.priority_score = bd['priority_score']
+                res.distance_km = haversine_km(user.latitude, user.longitude, res.donation.get_latitude, res.donation.get_longitude) if (user.latitude and user.longitude) else bd['distance_km']
+                res.expected_points = preview_expected_reward(res.donation)['base_points']
+                recommended_preview.append(res)
+        recommended_preview.sort(key=lambda r: r.priority_score, reverse=True)
 
         context = {
             'completed_deliveries': completed_deliveries,
@@ -126,6 +157,8 @@ def dashboard_home(request):
             'reward_points': reward_points,
             'trust_score': trust_score,
             'current_delivery': current_delivery,
+            'recommended_preview': recommended_preview[:3],
+            'priority_tasks_count': len(recommended_preview),
         }
         return render(request, 'dashboard/volunteer_home.html', context)
 
@@ -240,11 +273,16 @@ def admin_users(request):
             'date_joined': u.date_joined.strftime('%b %d, %Y'),
         })
 
+    active_tab = request.GET.get('tab', 'donors')
+    if active_tab not in ('donors', 'ngos', 'volunteers', 'city-map'):
+        active_tab = 'donors'
+
     context = {
         'donors': donors,
         'ngos': ngos,
         'volunteers': volunteers,
         'users_map_json': json.dumps(users_map_data),
+        'active_tab': active_tab,
     }
     return render(request, 'dashboard/admin_users.html', context)
 
@@ -254,7 +292,12 @@ def admin_user_action(request, user_id, action):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('dashboard_home')
 
+    from django.urls import reverse
     target_user = get_object_or_404(CustomUser, id=user_id)
+    role_to_tab = {'DONOR': 'donors', 'NGO': 'ngos', 'VOLUNTEER': 'volunteers'}
+    tab = request.POST.get('tab') or role_to_tab.get(target_user.role, 'donors')
+    if tab not in ('donors', 'ngos', 'volunteers', 'city-map'):
+        tab = 'donors'
 
     if action == 'approve':
         target_user.is_active = True
@@ -299,7 +342,7 @@ def admin_user_action(request, user_id, action):
         else:
             messages.error(request, "Delete requires POST.")
 
-    return redirect('admin_users')
+    return redirect(f"{reverse('admin_users')}?tab={tab}")
 
 
 @login_required
@@ -308,7 +351,8 @@ def admin_deliveries(request):
         return redirect('dashboard_home')
 
     active_deliveries = Delivery.objects.filter(
-        status__in=['ASSIGNED', 'IN_TRANSIT']
+        status__in=['ASSIGNED', 'ACCEPTED', 'PICKUP_STARTED', 'FOOD_COLLECTED', 'OUT_FOR_DELIVERY', 'IN_TRANSIT', 'PICKED_UP'],
+        volunteer__isnull=False
     ).select_related(
         'volunteer', 'volunteer__volunteer_profile',
         'donation', 'donation__donor', 'donation__donor__donor_profile',
@@ -316,12 +360,37 @@ def admin_deliveries(request):
     ).order_by('-assigned_at')
 
     completed_deliveries = Delivery.objects.filter(
-        status='DELIVERED'
+        status__in=['DELIVERED', 'COLLECTED']
     ).select_related(
         'volunteer',
         'donation', 'donation__donor',
         'donation__reservation', 'donation__reservation__ngo'
     ).order_by('-delivered_at')
+
+    # Comprehensive Delivery Management records across all delivery methods
+    tab = request.GET.get('tab', 'all')
+    all_donations_qs = Donation.objects.select_related(
+        'donor', 'donor__donor_profile',
+        'reservation', 'reservation__ngo', 'reservation__ngo__ngo_profile',
+        'delivery', 'delivery__volunteer'
+    ).order_by('-created_at')
+
+    if tab == 'donor_self':
+        filtered_donations = all_donations_qs.filter(delivery_method='DONOR_SELF_TRANSPORT')
+    elif tab == 'volunteer':
+        filtered_donations = all_donations_qs.filter(delivery_method='VOLUNTEER_DELIVERY')
+    elif tab == 'self_collect':
+        filtered_donations = all_donations_qs.filter(delivery_method='RECIPIENT_SELF_COLLECTION')
+    elif tab == 'pending':
+        filtered_donations = all_donations_qs.filter(status__in=['PENDING_APPROVAL', 'AVAILABLE', 'RESERVED', 'AWAITING_ACCEPTANCE'])
+    elif tab == 'in_progress':
+        filtered_donations = all_donations_qs.filter(status__in=['ASSIGNED', 'APPROVED', 'PICKUP_STARTED', 'FOOD_COLLECTED', 'PICKED_UP', 'OUT_FOR_DELIVERY', 'IN_TRANSIT'])
+    elif tab == 'completed':
+        filtered_donations = all_donations_qs.filter(status__in=['DELIVERED', 'COLLECTED'])
+    elif tab == 'failed':
+        filtered_donations = all_donations_qs.filter(status__in=['CANCELLED', 'REJECTED', 'FAILED', 'EXPIRED'])
+    else:
+        filtered_donations = all_donations_qs
 
     import json
     tracking_data = []
@@ -348,8 +417,8 @@ def admin_deliveries(request):
             'status_display': d.get_status_display(),
             'assigned_at': d.assigned_at.strftime('%b %d, %H:%M') if d.assigned_at else 'Recent',
             'volunteer': {
-                'username': d.volunteer.username,
-                'phone': d.volunteer.phone_number or 'N/A',
+                'username': d.volunteer.username if d.volunteer else 'Direct Transport',
+                'phone': d.volunteer.phone_number or 'N/A' if d.volunteer else 'N/A',
                 'lat': float(vol_lat),
                 'lng': float(vol_lng),
                 'vehicle': getattr(vol_profile, 'vehicle_type', 'Bike') or 'Bike',
@@ -364,9 +433,9 @@ def admin_deliveries(request):
                 'lng': float(donor_lng),
             },
             'ngo': {
-                'username': ngo_user.username if ngo_user else 'NGO Center',
-                'org': getattr(ngo_profile, 'organization_name', '') if ngo_profile else (ngo_user.username if ngo_user else 'NGO Center'),
-                'address': ngo_user.address if ngo_user and ngo_user.address else 'NGO Dropoff Center',
+                'username': ngo_user.username if ngo_user else 'Recipient Center',
+                'org': getattr(ngo_profile, 'organization_name', '') if ngo_profile else (ngo_user.username if ngo_user else 'Recipient Center'),
+                'address': ngo_user.address if ngo_user and ngo_user.address else 'Recipient Dropoff Center',
                 'phone': ngo_user.phone_number if ngo_user and ngo_user.phone_number else 'N/A',
                 'lat': float(ngo_lat),
                 'lng': float(ngo_lng),
@@ -376,9 +445,178 @@ def admin_deliveries(request):
     context = {
         'deliveries': active_deliveries,
         'completed_deliveries': completed_deliveries,
+        'managed_donations': filtered_donations,
+        'active_tab': tab,
         'tracking_json': json.dumps(tracking_data),
     }
     return render(request, 'dashboard/admin_deliveries.html', context)
+
+
+@login_required
+def admin_donation_action(request, donation_id, action):
+    """Admin Approve or Reject donation (enforces food safety eligibility)."""
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    donation = get_object_or_404(Donation, id=donation_id)
+    if request.method == 'POST':
+        from notifications.models import Notification
+        from ai_module.priority import is_food_safe_eligible, recalculate_donation_priority
+
+        if action == 'approve':
+            if not is_food_safe_eligible(donation):
+                donation.status = 'EXPIRED'
+                donation.save(update_fields=['status'])
+                messages.error(request, f"Food safety gate blocked approval: '{donation.food_name}' has passed its safe consumption deadline.")
+                return redirect('admin_deliveries')
+
+            donation.status = 'AVAILABLE'
+            donation.save()
+            recalculate_donation_priority(donation, save=True)
+            Notification.objects.create(
+                user=donation.donor,
+                title=f"Donation Approved ({donation.donation_code})",
+                message=f"Your donation '{donation.food_name}' has been approved by Admin and is now AVAILABLE to Food Recipients."
+            )
+            messages.success(request, f"Donation '{donation.food_name}' ({donation.donation_code}) approved and set to AVAILABLE.")
+
+        elif action == 'reject':
+            if donation.status in ('DELIVERED', 'COLLECTED'):
+                messages.error(request, "Cannot reject an already delivered or collected donation.")
+                return redirect('admin_deliveries')
+
+            donation.status = 'REJECTED'
+            donation.save()
+            if hasattr(donation, 'delivery'):
+                donation.delivery.status = 'REJECTED'
+                donation.delivery.save()
+            if hasattr(donation, 'reservation'):
+                donation.reservation.status = 'REJECTED'
+                donation.reservation.save()
+            Notification.objects.create(
+                user=donation.donor,
+                title=f"Donation Rejected ({donation.donation_code})",
+                message=f"Your donation '{donation.food_name}' was rejected by Administrator."
+            )
+            messages.warning(request, f"Donation '{donation.food_name}' ({donation.donation_code}) marked as REJECTED.")
+
+    return redirect('admin_deliveries')
+
+
+@login_required
+def admin_priority_monitor(request):
+    """Admin Priority Monitoring: highest-priority donations, critical requirements, approaching safety deadlines, unassigned & failed deliveries."""
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    from ngo.models import FoodRequest
+    now = timezone.now()
+    soon_cutoff = now + timedelta(hours=3)
+
+    highest_priority_donations = Donation.objects.filter(
+        status__in=['AVAILABLE', 'RESERVED', 'ASSIGNED'],
+        pickup_deadline__gt=now
+    ).select_related('donor', 'reservation', 'reservation__ngo').order_by('-priority_score', 'pickup_deadline')[:15]
+
+    critical_requirements = FoodRequest.objects.filter(
+        is_active=True,
+        urgency__in=['CRITICAL', 'HIGH']
+    ).exclude(status='FULFILLED').select_related('recipient', 'recipient__ngo_profile').order_by('required_by')
+
+    approaching_deadlines = Donation.objects.filter(
+        pickup_deadline__gt=now,
+        pickup_deadline__lte=soon_cutoff
+    ).exclude(status__in=['DELIVERED', 'COLLECTED', 'CANCELLED', 'REJECTED', 'EXPIRED']).order_by('pickup_deadline')
+
+    unassigned_volunteer_tasks = Reservation.objects.filter(
+        transport_mode='VOLUNTEER',
+        donation__delivery_method='VOLUNTEER_DELIVERY',
+        donation__status='RESERVED',
+        donation__pickup_deadline__gt=now,
+    ).filter(
+        donation__delivery__isnull=True
+    ).select_related('donation', 'donation__donor', 'ngo')
+
+    failed_or_at_risk_deliveries = Delivery.objects.filter(
+        status__in=['DELIVERY_AT_RISK', 'ADMIN_INTERVENTION_REQUIRED', 'FAILED', 'REASSIGNMENT_IN_PROGRESS', 'AWAITING_ACCEPTANCE']
+    ).select_related('donation', 'volunteer', 'donation__reservation', 'donation__reservation__ngo').order_by('-assigned_at')
+
+    return render(request, 'dashboard/admin_priority.html', {
+        'highest_priority_donations': highest_priority_donations,
+        'critical_requirements': critical_requirements,
+        'approaching_deadlines': approaching_deadlines,
+        'unassigned_volunteer_tasks': unassigned_volunteer_tasks,
+        'failed_or_at_risk_deliveries': failed_or_at_risk_deliveries,
+    })
+
+
+@login_required
+def admin_reward_management(request):
+    """Admin Reward Management: transactions, verified deliveries, issued points, duplicate/suspicious attempt audit logs."""
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    from django.db.models import Sum
+    from volunteer.models import VolunteerRewardTransaction, RewardAuditLog
+
+    transactions = VolunteerRewardTransaction.objects.select_related(
+        'volunteer', 'delivery', 'delivery__donation'
+    ).order_by('-created_at')
+
+    total_points_issued = transactions.filter(status='CREDITED').aggregate(total=Sum('total_points'))['total'] or 0
+    verified_deliveries_count = Delivery.objects.filter(status='DELIVERED', qr_verified_delivery=True).count()
+    suspicious_logs = RewardAuditLog.objects.filter(
+        event_type__in=['DUPLICATE_BLOCKED', 'SUSPICIOUS_ATTEMPT']
+    ).select_related('volunteer', 'delivery', 'delivery__donation').order_by('-created_at')
+    all_audit_logs = RewardAuditLog.objects.select_related('volunteer', 'delivery').order_by('-created_at')[:30]
+
+    return render(request, 'dashboard/admin_rewards.html', {
+        'transactions': transactions,
+        'total_points_issued': total_points_issued,
+        'verified_deliveries_count': verified_deliveries_count,
+        'suspicious_logs': suspicious_logs,
+        'all_audit_logs': all_audit_logs,
+    })
+
+
+@login_required
+def admin_reward_action(request, tx_id):
+    """Securely review, adjust, or revoke a volunteer reward transaction with mandatory audit log."""
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    from volunteer.models import VolunteerRewardTransaction, RewardAuditLog
+    tx = get_object_or_404(VolunteerRewardTransaction, id=tx_id)
+
+    if request.method == 'POST':
+        action_type = request.POST.get('action_type')
+        reason = request.POST.get('reason', 'Admin review').strip() or 'Admin review'
+        if action_type == 'revoke':
+            tx.status = 'REVOKED'
+            tx.notes = f"{tx.notes} | Revoked by {request.user.username}: {reason}"
+            tx.save()
+            RewardAuditLog.objects.create(
+                volunteer=tx.volunteer,
+                delivery=tx.delivery,
+                event_type='ADMIN_ADJUSTMENT',
+                points_involved=-tx.total_points,
+                detail=f"Admin {request.user.username} revoked reward #{tx.id} (-{tx.total_points} pts). Reason: {reason}"
+            )
+            messages.warning(request, f"Reward transaction #{tx.id} revoked and logged.")
+        elif action_type == 'restore':
+            tx.status = 'CREDITED'
+            tx.notes = f"{tx.notes} | Restored by {request.user.username}: {reason}"
+            tx.save()
+            RewardAuditLog.objects.create(
+                volunteer=tx.volunteer,
+                delivery=tx.delivery,
+                event_type='ADMIN_ADJUSTMENT',
+                points_involved=tx.total_points,
+                detail=f"Admin {request.user.username} restored reward #{tx.id} (+{tx.total_points} pts). Reason: {reason}"
+            )
+            messages.success(request, f"Reward transaction #{tx.id} restored and logged.")
+
+    return redirect('admin_reward_management')
 
 
 @login_required

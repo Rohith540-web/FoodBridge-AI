@@ -1,38 +1,39 @@
 {% extends 'dashboard/ngo_base.html' %}
 
-{% block title %}Find Food - FoodBridge AI{% endblock %}
+{% block title %}Available Donations - FoodBridge AI{% endblock %}
 
 {% block ngo_content %}
 <div class="container-fluid py-4" style="height: calc(100vh - 120px);">
     <div class="row h-100">
         <!-- Sidebar -->
-        <div class="col-md-4 h-100 overflow-auto pe-4" data-aos="fade-right">
+        <div class="col-md-5 h-100 overflow-auto pe-3" data-aos="fade-right">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3 class="fw-bold mb-0">Nearby Donations</h3>
+                <div>
+                    <h3 class="fw-bold mb-0">Available Donations</h3>
+                    <small class="text-muted">Food-safe surplus matched to your recipient requirements</small>
+                </div>
                 <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1">
-                    <i class="fa-solid fa-robot me-1"></i>AI Matched
+                    <i class="fa-solid fa-robot me-1"></i>AI Prioritized
                 </span>
             </div>
 
             {% if not is_verified %}
             <div class="alert alert-warning py-2 mb-3 rounded-3 small">
-                <i class="fa-solid fa-clock-rotate-left me-1"></i><strong>Account Verification Pending:</strong> Your organisation is awaiting administrator approval. You can browse donations, but reserving food requires admin approval.
+                <i class="fa-solid fa-clock-rotate-left me-1"></i><strong>Account Verification Pending:</strong> Your organisation is awaiting administrator approval. Requesting food requires admin approval.
             </div>
             {% endif %}
             
             {% for donation in donations %}
-            <div class="glass-card mb-4 p-3 donation-card" data-lat="{{ donation.get_latitude }}" data-lng="{{ donation.get_longitude }}" data-id="{{ donation.id }}">
+            <div class="glass-card mb-4 p-3 donation-card border shadow-sm rounded-4" data-lat="{{ donation.get_latitude }}" data-lng="{{ donation.get_longitude }}" data-id="{{ donation.id }}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div>
-                        <h5 class="fw-bold text-primary mb-1">{{ donation.food_name }}</h5>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-success rounded-pill">{{ donation.quantity }}</span>
-                            {% if donation.ai_match_score %}
-                            <span class="badge bg-{{ donation.match_badge_color }} rounded-pill" style="font-size: 0.72rem;">
-                                <i class="fa-solid fa-wand-magic-sparkles me-1"></i>{{ donation.ai_match_score }}% AI Match
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-dark bg-opacity-75 font-monospace" style="font-size: 0.68rem;">{{ donation.donation_code|default:donation.id }}</span>
+                            <span class="badge bg-{{ donation.match_badge_color }} rounded-pill" style="font-size: 0.7rem;">
+                                Priority: {{ donation.computed_priority|default:donation.priority_score|floatformat:0 }}/100
                             </span>
-                            {% endif %}
                         </div>
+                        <h5 class="fw-bold text-primary mb-1">{{ donation.food_name }}</h5>
                     </div>
                     {% if donation.distance_km %}
                     <span class="badge bg-light text-dark border rounded-pill">
@@ -41,47 +42,49 @@
                     {% endif %}
                 </div>
 
-                <p class="text-muted small mb-1"><i class="fa-solid fa-location-dot me-1 text-danger"></i> {{ donation.pickup_location }}</p>
-                <p class="small mb-2 text-muted"><i class="fa-solid fa-hourglass-half me-1 text-warning"></i><strong>Pickup by:</strong> {{ donation.pickup_deadline|date:"M d, H:i" }}</p>
-                
-                <form action="{% url 'reserve_donation' donation.id %}" method="post" class="mb-0">
-                    {% csrf_token %}
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold text-muted mb-1" style="font-size: 0.75rem;">Transportation Method:</label>
-                        <select name="transport_mode" class="form-select form-select-sm rounded-pill" style="font-size: 0.78rem;">
-                            <option value="VOLUNTEER" selected>🚴 Request Volunteer Delivery</option>
-                            <option value="SELF_PICKUP">🚗 Recipient Self-Pickup (We will collect)</option>
-                            <option value="DONOR_DELIVERY">🚚 Request Donor Self-Delivery</option>
-                        </select>
-                    </div>
-
-                    <div class="d-flex gap-2">
-                        {% if is_verified %}
-                        <button type="submit" class="btn btn-primary btn-sm flex-grow-1 rounded-pill shadow-sm">
-                            <i class="fa-solid fa-check me-1"></i>Reserve Food
-                        </button>
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                    <span class="badge bg-success rounded-pill"><i class="fa-solid fa-box me-1"></i>{{ donation.quantity }}</span>
+                    <span class="badge bg-light text-dark border rounded-pill">{{ donation.food_condition|default:"Fresh" }}</span>
+                    <span class="badge bg-info bg-opacity-10 text-dark border border-info border-opacity-25 rounded-pill">
+                        {% if donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+                            <i class="fa-solid fa-car text-success me-1"></i>Donor Self-Transport
+                        {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+                            <i class="fa-solid fa-van-shuttle text-info me-1"></i>Recipient Self-Collection
                         {% else %}
-                        <button type="button" class="btn btn-secondary btn-sm flex-grow-1 rounded-pill" disabled title="Admin verification required">
-                            <i class="fa-solid fa-lock me-1"></i>Verification Pending
-                        </button>
+                            <i class="fa-solid fa-motorcycle text-primary me-1"></i>Volunteer Delivery
                         {% endif %}
-                        <a href="https://www.google.com/maps/search/?api=1&query={{ donation.get_latitude }},{{ donation.get_longitude }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm rounded-circle d-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="View on Google Maps">
-                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                        </a>
-                    </div>
-                </form>
+                    </span>
+                </div>
+
+                <p class="text-muted small mb-1">
+                    <i class="fa-solid fa-location-dot me-1 text-danger"></i>
+                    {% if is_verified %}{{ donation.pickup_location }}{% else %}Authorized pickup address visible after verification{% endif %}
+                </p>
+                <p class="small mb-3 text-danger">
+                    <i class="fa-solid fa-hourglass-half me-1"></i><strong>Safe Deadline:</strong> {{ donation.pickup_deadline|date:"M d, H:i" }}
+                </p>
+                
+                <div class="d-grid gap-2">
+                    <a href="{% url 'food_details' donation.id %}" class="btn btn-gradient btn-sm w-100 rounded-pill shadow-sm fw-semibold">
+                        <i class="fa-solid fa-eye me-1"></i>View Food
+                    </a>
+                    {% if not is_verified %}
+                    <small class="text-warning text-center"><i class="fa-solid fa-lock me-1"></i>Admin verification required before accepting</small>
+                    {% endif %}
+                </div>
             </div>
+
             {% empty %}
             <div class="text-center py-5">
                 <i class="fa-solid fa-face-frown-open fs-1 text-muted mb-3"></i>
-                <h5>No food available nearby</h5>
-                <p class="text-muted">Check back later or expand your search area.</p>
+                <h5>No eligible food donations nearby</h5>
+                <p class="text-muted">Check back later or update your requirements.</p>
             </div>
             {% endfor %}
         </div>
         
         <!-- Map -->
-        <div class="col-md-8 h-100" data-aos="fade-left">
+        <div class="col-md-7 h-100" data-aos="fade-left">
             <div class="glass-card p-0 h-100 overflow-hidden" style="border-radius: 20px;">
                 <div id="map" style="height: 100%; width: 100%;"></div>
             </div>

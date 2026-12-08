@@ -112,6 +112,12 @@ def verify_otp_view(request):
             user.save()
             verification.delete()
             del request.session['verification_user_id']
+            from notifications.models import Notification
+            Notification.objects.create(
+                user=user,
+                title="Welcome to FoodBridge AI!",
+                message=f"Your {user.get_role_display()} account is now active. Visit your Profile to keep your address, phone, and GPS location updated for accurate matching."
+            )
             login(request, user)
             return redirect('dashboard_home')
         else:
@@ -182,3 +188,135 @@ def logout_view(request):
         logout(request)
     # Redirect to landing on both GET and POST to avoid 500 on direct URL visits
     return redirect('landing')
+
+
+@login_required
+def profile_view(request):
+    """Comprehensive role-aware Profile view & updater for Donor, Food Recipient, Volunteer, and Admin."""
+    from django.contrib import messages
+    from django.db.models import Sum
+    from donations.models import Donation
+    from ngo.models import Reservation, FoodRequest
+    from volunteer.models import Delivery, VolunteerRewardTransaction
+
+    user = request.user
+    role = user.role
+
+    donor_profile = None
+    ngo_profile = None
+    volunteer_profile = None
+    stats = {}
+
+    if user.is_superuser or user.is_staff or role == 'ADMIN':
+        base_template = 'dashboard/admin_base.html'
+        stats = {
+            'total_users': CustomUser.objects.count(),
+            'total_donations': Donation.objects.count(),
+            'active_deliveries': Delivery.objects.filter(status__in=['ASSIGNED', 'PICKUP_STARTED', 'FOOD_COLLECTED', 'OUT_FOR_DELIVERY', 'IN_TRANSIT']).count(),
+            'completed_rescues': Donation.objects.filter(status__in=['DELIVERED', 'COLLECTED']).count(),
+        }
+    elif role == 'DONOR':
+        base_template = 'dashboard/donor_base.html'
+        donor_profile, _ = DonorProfile.objects.get_or_create(
+            user=user,
+            defaults={'organization_name': user.get_full_name() or user.username}
+        )
+        qs = Donation.objects.filter(donor=user)
+        stats = {
+            'total_donations': qs.count(),
+            'available_donations': qs.filter(status='AVAILABLE').count(),
+            'completed_donations': qs.filter(status__in=['DELIVERED', 'COLLECTED']).count(),
+        }
+    elif role == 'NGO':
+        base_template = 'dashboard/ngo_base.html'
+        ngo_profile, _ = NgoProfile.objects.get_or_create(
+            user=user,
+            defaults={
+                'organization_name': user.get_full_name() or user.username,
+                'registration_number': f'REG-{user.id:04d}',
+            }
+        )
+        res_qs = Reservation.objects.filter(ngo=user)
+        stats = {
+            'total_reservations': res_qs.count(),
+            'completed_rescues': res_qs.filter(donation__status__in=['DELIVERED', 'COLLECTED']).count(),
+            'active_requests': FoodRequest.objects.filter(recipient=user, is_active=True).count(),
+        }
+    elif role == 'VOLUNTEER':
+        base_template = 'dashboard/volunteer_base.html'
+        volunteer_profile, _ = VolunteerProfile.objects.get_or_create(user=user)
+        deliv_qs = Delivery.objects.filter(volunteer=user)
+        pts = VolunteerRewardTransaction.objects.filter(volunteer=user, status='CREDITED').aggregate(total=Sum('total_points'))['total']
+        stats = {
+            'completed_deliveries': deliv_qs.filter(status='DELIVERED').count(),
+            'active_deliveries': deliv_qs.exclude(status__in=['DELIVERED', 'COLLECTED', 'CANCELLED', 'REJECTED']).count(),
+            'reward_points': pts if pts is not None else deliv_qs.filter(status='DELIVERED').count() * 25,
+        }
+    else:
+        base_template = 'base.html'
+
+    if request.method == 'POST':
+        user.first_name = request.POST.get('first_name', user.first_name).strip()
+        user.last_name = request.POST.get('last_name', user.last_name).strip()
+        phone = request.POST.get('phone_number', '').strip()
+        if phone and phone != (user.phone_number or ''):
+            if CustomUser.objects.filter(phone_number=phone).exclude(id=user.id).exists():
+                messages.error(request, "That phone number is already registered to another account.")
+                return redirect('user_profile')
+            user.phone_number = phone
+        elif not phone:
+            user.phone_number = None
+        user.address = request.POST.get('address', user.address or '').strip()
+
+        lat_str = request.POST.get('latitude', '').strip()
+        lng_str = request.POST.get('longitude', '').strip()
+        if lat_str and lng_str:
+            try:
+                user.latitude = float(lat_str)
+                user.longitude = float(lng_str)
+            except ValueError:
+                pass
+        user.save()
+
+        if donor_profile:
+            donor_profile.donor_type = request.POST.get('donor_type', donor_profile.donor_type)
+            donor_profile.organization_name = request.POST.get('organization_name', donor_profile.organization_name or '').strip()
+            donor_profile.food_safety_license = request.POST.get('food_safety_license', donor_profile.food_safety_license or '').strip()
+            donor_profile.contact_details = request.POST.get('contact_details', donor_profile.contact_details or '').strip()
+            donor_profile.save()
+        elif ngo_profile:
+            ngo_profile.recipient_type = request.POST.get('recipient_type', ngo_profile.recipient_type)
+            ngo_profile.organization_name = request.POST.get('organization_name', ngo_profile.organization_name).strip() or ngo_profile.organization_name
+            ngo_profile.registration_number = request.POST.get('registration_number', ngo_profile.registration_number).strip() or ngo_profile.registration_number
+            ngo_profile.service_area = request.POST.get('service_area', ngo_profile.service_area or '').strip()
+            ngo_profile.contact_person = request.POST.get('contact_person', ngo_profile.contact_person or '').strip()
+            ngo_profile.storage_capacity = request.POST.get('storage_capacity', ngo_profile.storage_capacity).strip()
+            ngo_profile.daily_prep_capacity = request.POST.get('daily_prep_capacity', ngo_profile.daily_prep_capacity).strip()
+            ngo_profile.food_requirements = request.POST.get('food_requirements', ngo_profile.food_requirements).strip()
+            ngo_profile.organization_description = request.POST.get('organization_description', ngo_profile.organization_description or '').strip()
+            try:
+                ngo_profile.num_beneficiaries = max(0, int(request.POST.get('num_beneficiaries', ngo_profile.num_beneficiaries) or 0))
+            except ValueError:
+                pass
+            ngo_profile.save()
+        elif volunteer_profile:
+            volunteer_profile.vehicle_type = request.POST.get('vehicle_type', volunteer_profile.vehicle_type or '').strip()
+            volunteer_profile.vehicle_details = request.POST.get('vehicle_details', volunteer_profile.vehicle_details or '').strip()
+            volunteer_profile.vehicle_capacity = request.POST.get('vehicle_capacity', volunteer_profile.vehicle_capacity).strip()
+            volunteer_profile.emergency_contact = request.POST.get('emergency_contact', volunteer_profile.emergency_contact or '').strip()
+            volunteer_profile.availability = request.POST.get('availability', volunteer_profile.availability or '').strip()
+            volunteer_profile.is_available = request.POST.get('is_available') == 'on'
+            volunteer_profile.save()
+
+        messages.success(request, "Your profile details have been updated successfully.")
+        return redirect('user_profile')
+
+    return render(request, 'users/profile.html', {
+        'base_template': base_template,
+        'donor_profile': donor_profile,
+        'ngo_profile': ngo_profile,
+        'volunteer_profile': volunteer_profile,
+        'donor_types': DonorProfile.DONOR_TYPES,
+        'recipient_types': NgoProfile.RECIPIENT_TYPES,
+        'stats': stats,
+    })

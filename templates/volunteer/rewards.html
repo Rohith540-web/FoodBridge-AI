@@ -1,0 +1,183 @@
+{% extends 'dashboard/volunteer_base.html' %}
+
+{% block title %}My Rewards - FoodBridge AI{% endblock %}
+
+{% block volunteer_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-trophy text-warning me-2"></i>My Rewards</h2>
+        <p class="text-muted small mb-0">Points are calculated on the backend and awarded once per QR-verified Volunteer delivery.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="#reward-history" class="btn btn-outline-primary rounded-pill px-3 shadow-sm">
+            <i class="fa-solid fa-clock-rotate-left me-1"></i>View Reward History
+        </a>
+        <a href="#leaderboard" class="btn btn-gradient rounded-pill px-4 shadow-sm">
+            <i class="fa-solid fa-medal me-1"></i>View Leaderboard
+        </a>
+    </div>
+</div>
+
+<!-- Reward Summary Cards -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
+        <div class="card border-0 shadow-sm rounded-4 h-100 bg-gradient text-white" style="background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 56px; height: 56px;">
+                    <i class="fa-solid fa-coins fs-3"></i>
+                </div>
+                <div>
+                    <p class="small fw-semibold text-uppercase mb-1 text-white-50">Total Reward Points</p>
+                    <h3 class="fw-bold mb-0">{{ total_points }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 56px; height: 56px;">
+                    <i class="fa-solid fa-box-open fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">Completed Deliveries</p>
+                    <h3 class="fw-bold mb-0">{{ total_completed }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="300">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-danger bg-opacity-10 text-danger rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 56px; height: 56px;">
+                    <i class="fa-solid fa-bolt fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">Urgent Deliveries</p>
+                    <h3 class="fw-bold mb-0">{{ urgent_completed }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3" data-aos="fade-up" data-aos-delay="400">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex align-items-center">
+                <div class="bg-success bg-opacity-10 text-success rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 56px; height: 56px;">
+                    <i class="fa-solid fa-stopwatch fs-4"></i>
+                </div>
+                <div>
+                    <p class="text-muted small fw-semibold text-uppercase mb-1">On-Time Deliveries</p>
+                    <h3 class="fw-bold mb-0">{{ on_time_completed }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reward Policy Banner -->
+<div class="alert alert-info border-0 shadow-sm rounded-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="small">
+        <strong><i class="fa-solid fa-circle-info me-1"></i>Reward Configuration:</strong>
+        Critical Urgency: <span class="badge bg-danger rounded-pill">50 pts</span> •
+        High Urgency: <span class="badge bg-warning text-dark rounded-pill">40 pts</span> •
+        Normal Urgency: <span class="badge bg-primary rounded-pill">25 pts</span> •
+        On-Time Bonus: <span class="badge bg-success rounded-pill">+10 pts</span>
+    </div>
+    <span class="badge bg-dark rounded-pill px-3 py-1">QR-Verified Only</span>
+</div>
+
+<!-- Recent Reward History -->
+<div class="card border-0 shadow-sm rounded-4 mb-4" id="reward-history" data-aos="fade-up">
+    <div class="card-header bg-white border-bottom p-4">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-receipt text-success me-2"></i>Recent Reward History</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Donation</th>
+                        <th class="py-3">Urgency Tier</th>
+                        <th class="py-3">Base Points</th>
+                        <th class="py-3">On-Time Bonus</th>
+                        <th class="py-3">Total Points</th>
+                        <th class="pe-4 py-3 text-end">Credited At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3">
+                            <div class="fw-bold text-dark">{{ tx.delivery.donation.food_name }}</div>
+                            <small class="text-muted font-monospace">{{ tx.delivery.donation.donation_code|default:tx.delivery.donation.id }}</small>
+                        </td>
+                        <td class="py-3">
+                            <span class="badge {% if tx.urgency_tier == 'CRITICAL' %}bg-danger{% elif tx.urgency_tier == 'HIGH' %}bg-warning text-dark{% else %}bg-primary{% endif %} rounded-pill px-3">
+                                {{ tx.urgency_tier }}
+                            </span>
+                        </td>
+                        <td class="py-3">+{{ tx.base_points }}</td>
+                        <td class="py-3">
+                            {% if tx.is_on_time %}
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill">+{{ tx.on_time_bonus }} On-Time</span>
+                            {% else %}
+                                <span class="text-muted small">0</span>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 fw-bold text-success">+{{ tx.total_points }} pts</td>
+                        <td class="pe-4 py-3 text-end text-muted small">{{ tx.created_at|date:"M d, Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-coins fs-2 mb-2 opacity-50 d-block"></i>
+                            No reward points credited yet. Complete a QR-verified Volunteer delivery to earn points!
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Leaderboard -->
+<div class="card border-0 shadow-sm rounded-4" id="leaderboard" data-aos="fade-up">
+    <div class="card-header bg-white border-bottom p-4">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-ranking-star text-warning me-2"></i>Volunteer Leaderboard</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Rank</th>
+                        <th class="py-3">Volunteer</th>
+                        <th class="py-3">Verified Deliveries</th>
+                        <th class="py-3">Trust Score</th>
+                        <th class="pe-4 py-3 text-end">Total Points</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in leaderboard %}
+                    <tr class="border-bottom {% if row.is_self %}table-success{% endif %}">
+                        <td class="ps-4 py-3 fw-bold">#{{ forloop.counter }}</td>
+                        <td class="py-3 fw-semibold">{{ row.username }} {% if row.is_self %}<span class="badge bg-success rounded-pill ms-1">You</span>{% endif %}</td>
+                        <td class="py-3">{{ row.deliveries }}</td>
+                        <td class="py-3">{{ row.trust_score }}/100</td>
+                        <td class="pe-4 py-3 text-end fw-bold text-primary">{{ row.points }} pts</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4 text-muted">No leaderboard data yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -35,9 +35,9 @@
 
 {% block content %}
 <div class="container-fluid p-0">
-    <div class="row g-0 pt-5 mt-4">
+    <div class="row g-0">
         <!-- Sidebar -->
-        <div class="col-md-2 sidebar d-none d-md-block pt-4 shadow-sm z-3">
+        <div class="col-md-2 sidebar d-none d-md-block pt-3 shadow-sm z-3">
             <div class="mb-4 px-4 text-center">
                 <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 60px; height: 60px;">
                     <i class="fa-solid fa-hands-holding-child text-success fs-3"></i>
@@ -53,18 +53,19 @@
                     <i class="fa-solid fa-chart-pie"></i> Dashboard
                 </a>
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'ngo_map_view' %}active{% endif %}" href="{% url 'ngo_map_view' %}">
-                    <i class="fa-solid fa-magnifying-glass-location"></i> Browse Food
+                    <i class="fa-solid fa-magnifying-glass-location"></i> Available Donations
                 </a>
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'ngo_reservations' %}active{% endif %}" href="{% url 'ngo_reservations' %}">
-                    <i class="fa-solid fa-list-check"></i> My Reservations
+                    <i class="fa-solid fa-list-check"></i> My Requests
                 </a>
-                <a class="sidebar-link {% if request.resolver_match.url_name == 'create_food_request' or request.resolver_match.url_name == 'my_food_requests' %}active{% endif %}" href="{% url 'my_food_requests' %}">
-                    <i class="fa-solid fa-hand-holding-heart"></i> Food Requests
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'create_food_request' or request.resolver_match.url_name == 'my_food_requests' %}active{% endif %}" href="{% url 'create_food_request' %}">
+                    <i class="fa-solid fa-hand-holding-heart"></i> My Food Requirements
                 </a>
-                <a class="sidebar-link" href="{% url 'notification_list' %}">
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
                     <i class="fa-solid fa-bell"></i> Notifications
+                    {% if unread_notifications_count %}<span class="badge bg-danger rounded-pill ms-auto">{{ unread_notifications_count }}</span>{% endif %}
                 </a>
-                <a class="sidebar-link" href="#">
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'user_profile' %}active{% endif %}" href="{% url 'user_profile' %}">
                     <i class="fa-solid fa-user-gear"></i> Profile
                 </a>
                 <form action="{% url 'logout' %}" method="post" class="mt-4">
@@ -77,8 +78,8 @@
         </div>
         
         <!-- Main Content -->
-        <div class="col-md-10 bg-light pb-5" style="min-height: calc(100vh - 76px);">
-            <div class="p-4 p-md-5">
+        <div class="col-md-10 bg-light pb-4" style="min-height: calc(100vh - 76px);">
+            <div class="p-3 p-md-4">
                 {% if messages %}
                     {% for message in messages %}
                     <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">

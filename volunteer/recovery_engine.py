@@ -304,6 +304,7 @@ def assign_donor_self_delivery(delivery, vehicle_info, vehicle_reg="", est_depar
     """Level 2: Donor arranges direct self-delivery using their own vehicle."""
     with transaction.atomic():
         delivery = Delivery.objects.select_for_update().get(id=delivery.id)
+        delivery.volunteer = None
         delivery.status = 'DONOR_SELF_DELIVERY'
         delivery.transport_type = 'DONOR'
         delivery.current_recovery_level = 2
@@ -351,6 +352,7 @@ def assign_recipient_self_delivery(delivery, vehicle_info, vehicle_reg="", est_d
     """Level 3: Food Recipient arranges direct pickup using their own vehicle."""
     with transaction.atomic():
         delivery = Delivery.objects.select_for_update().get(id=delivery.id)
+        delivery.volunteer = None
         delivery.status = 'FOOD_RECIPIENT_SELF_DELIVERY'
         delivery.transport_type = 'RECIPIENT'
         delivery.current_recovery_level = 3

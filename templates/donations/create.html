@@ -5,74 +5,95 @@
 {% block donor_content %}
 <div class="d-flex align-items-center mb-4" data-aos="fade-down">
     <a href="{% url 'donation_history' %}" class="btn btn-light rounded-circle me-3 shadow-sm"><i class="fa-solid fa-arrow-left"></i></a>
-    <h2 class="fw-bold mb-0">{% if edit_mode %}Edit Donation{% else %}Make a Donation{% endif %}</h2>
+    <div>
+        <h2 class="fw-bold mb-0">{% if edit_mode %}Edit Food Donation{% else %}+ Add Food Donation{% endif %}</h2>
+        <p class="text-muted small mb-0">Provide accurate food safety, pickup, and delivery method details for AI priority matching.</p>
+    </div>
 </div>
 
 <div class="row g-4">
     <div class="col-md-7" data-aos="fade-up">
         <div class="card border-0 shadow-sm rounded-4">
             <div class="card-body p-4 p-md-5">
-                <form method="post" enctype="multipart/form-data">
+                <form method="post" enctype="multipart/form-data" id="donationCreateForm">
                     {% csrf_token %}
                     
                     {% if form.errors %}
                         <div class="alert alert-danger shadow-sm rounded-3">
-                            <i class="fa-solid fa-circle-exclamation me-2"></i> Please correct the errors below.
+                            <i class="fa-solid fa-circle-exclamation me-2"></i> Please correct the errors below:
+                            <ul class="mb-0 mt-1 small">
+                                {% for field, errs in form.errors.items %}
+                                    {% for err in errs %}
+                                        <li><strong>{{ field|title }}:</strong> {{ err }}</li>
+                                    {% endfor %}
+                                {% endfor %}
+                            </ul>
                         </div>
                     {% endif %}
                     
-                    <h5 class="fw-bold mb-4">Food Details</h5>
+                    <h5 class="fw-bold mb-4"><i class="fa-solid fa-bowl-food text-success me-2"></i>Food Details</h5>
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Food Name</label>
+                            <label class="form-label fw-semibold">1. Food Name <span class="text-danger">*</span></label>
                             {{ form.food_name }}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Category</label>
+                            <label class="form-label fw-semibold">2. Food Category <span class="text-danger">*</span></label>
                             {{ form.category }}
                         </div>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Quantity</label>
+                            <label class="form-label fw-semibold">3. Food Quantity <span class="text-danger">*</span></label>
                             {{ form.quantity }}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Storage Condition</label>
-                            {{ form.storage_type }}
+                            <label class="form-label fw-semibold">4. Food Condition <span class="text-danger">*</span></label>
+                            {{ form.food_condition }}
                         </div>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Preparation Time</label>
+                            <label class="form-label fw-semibold">5. Food Preparation Date &amp; Time <span class="text-danger">*</span></label>
                             {{ form.preparation_time }}
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold">Pickup Deadline (Expiry)</label>
+                            <label class="form-label fw-semibold">6. Safe Consumption Deadline <span class="text-danger">*</span></label>
                             {{ form.pickup_deadline }}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">7. Storage Requirements <span class="text-danger">*</span></label>
+                            {{ form.storage_type }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">8. Available Pickup Time</label>
+                            {{ form.available_pickup_time }}
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Description</label>
+                        <label class="form-label fw-semibold">Description &amp; Notes</label>
                         {{ form.description }}
                     </div>
                     
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Upload Images</label>
+                        <label class="form-label fw-semibold">9. Food Image</label>
                         {{ form.image }}
                     </div>
                     
                     <hr class="my-4">
                     
-                    <h5 class="fw-bold mb-4"><i class="fa-solid fa-map-location-dot text-danger me-2"></i>Location</h5>
-                    <input type="hidden" name="latitude" id="id_latitude" value="">
-                    <input type="hidden" name="longitude" id="id_longitude" value="">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-map-location-dot text-danger me-2"></i>10. Pickup Address &amp; 11. GPS Location</h5>
+                    <input type="hidden" name="latitude" id="id_latitude" value="{{ form.instance.latitude|default:'' }}">
+                    <input type="hidden" name="longitude" id="id_longitude" value="{{ form.instance.longitude|default:'' }}">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Pickup Location</label>
+                        <label class="form-label fw-semibold">Pickup Address <span class="text-danger">*</span></label>
                         <div class="input-group mb-2">
                             {{ form.pickup_location }}
                             <button class="btn btn-outline-primary" type="button" id="use-live-location-btn">
@@ -80,12 +101,12 @@
                             </button>
                         </div>
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <small class="text-muted"><i class="fa-solid fa-circle-info text-primary me-1"></i> Type address, drag pin, or click map to pinpoint.</small>
+                            <small class="text-muted"><i class="fa-solid fa-circle-info text-primary me-1"></i> Type address, drag pin, or click map to set GPS coordinates.</small>
                             <span id="coords-badge" class="badge bg-secondary font-monospace" style="font-size: 0.72rem;">Detecting...</span>
                         </div>
                     </div>
                     
-                    <!-- Real Interactive Leaflet / OpenStreetMap Map -->
+                    <!-- Real Interactive Leaflet Map -->
                     <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
                         <div class="card-header bg-dark text-white p-2 px-3 border-0 d-flex justify-content-between align-items-center">
                             <span class="small fw-semibold"><i class="fa-solid fa-map-location-dot text-success me-2"></i>Interactive Pickup Map</span>
@@ -95,10 +116,54 @@
                         </div>
                         <div id="pickupMap" style="height: 280px; width: 100%; z-index: 1;"></div>
                     </div>
+
+                    <hr class="my-4">
+
+                    <!-- Select Delivery Method Section -->
+                    <h5 class="fw-bold mb-2"><i class="fa-solid fa-truck-fast text-primary me-2"></i>Select Delivery Method <span class="text-danger">*</span></h5>
+                    <p class="text-muted small mb-3">Choose how this surplus food donation should be transported to the matched Food Recipient.</p>
+                    <div class="row g-3 mb-4">
+                        {% with selected_method=form.delivery_method.value|default:"VOLUNTEER_DELIVERY" %}
+                        <div class="col-md-4">
+                            <label class="card h-100 border rounded-4 p-3 shadow-sm cursor-pointer delivery-method-card {% if selected_method == 'DONOR_SELF_TRANSPORT' %}border-success bg-success bg-opacity-10{% endif %}" for="methodDonor">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="delivery_method" id="methodDonor" value="DONOR_SELF_TRANSPORT" {% if selected_method == 'DONOR_SELF_TRANSPORT' %}checked{% endif %} required>
+                                    <span class="fw-bold d-block text-dark"><i class="fa-solid fa-car text-success me-1"></i> Donor Self-Transport</span>
+                                </div>
+                                <small class="text-muted mt-2 d-block">You transport food directly to the matched Food Recipient.</small>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="card h-100 border rounded-4 p-3 shadow-sm cursor-pointer delivery-method-card {% if selected_method == 'VOLUNTEER_DELIVERY' %}border-primary bg-primary bg-opacity-10{% endif %}" for="methodVolunteer">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="delivery_method" id="methodVolunteer" value="VOLUNTEER_DELIVERY" {% if selected_method == 'VOLUNTEER_DELIVERY' %}checked{% endif %} required>
+                                    <span class="fw-bold d-block text-dark"><i class="fa-solid fa-motorcycle text-primary me-1"></i> Volunteer Delivery</span>
+                                </div>
+                                <small class="text-muted mt-2 d-block">Assigned verified Volunteer picks up &amp; delivers via GPS + QR.</small>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="card h-100 border rounded-4 p-3 shadow-sm cursor-pointer delivery-method-card {% if selected_method == 'RECIPIENT_SELF_COLLECTION' %}border-info bg-info bg-opacity-10{% endif %}" for="methodRecipient">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="delivery_method" id="methodRecipient" value="RECIPIENT_SELF_COLLECTION" {% if selected_method == 'RECIPIENT_SELF_COLLECTION' %}checked{% endif %} required>
+                                    <span class="fw-bold d-block text-dark"><i class="fa-solid fa-van-shuttle text-info me-1"></i> Recipient Self-Collection</span>
+                                </div>
+                                <small class="text-muted mt-2 d-block">Verified Food Recipient arranges collection from your pickup address.</small>
+                            </label>
+                        </div>
+                        {% endwith %}
+                    </div>
                     
-                    <div class="d-flex gap-3 mt-5">
-                        <button type="submit" name="action" value="draft" class="btn btn-light btn-lg rounded-pill px-4 flex-fill shadow-sm fw-semibold text-muted">Save Draft</button>
-                        <button type="submit" name="action" value="submit" class="btn btn-gradient btn-lg rounded-pill px-4 flex-fill shadow-sm">Submit Donation</button>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button type="submit" name="action" value="draft" class="btn btn-outline-secondary btn-lg rounded-pill px-4 flex-fill fw-semibold">
+                            <i class="fa-regular fa-floppy-disk me-1"></i> Save as Draft
+                        </button>
+                        <button type="submit" name="action" value="submit" id="submitDonationBtn" class="btn btn-gradient btn-lg rounded-pill px-4 flex-fill shadow-sm fw-bold">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Submit Donation
+                        </button>
+                        <a href="{% url 'donation_history' %}" class="btn btn-light btn-lg rounded-pill px-4 text-muted fw-semibold">
+                            Cancel
+                        </a>
                     </div>
                 </form>
             </div>
@@ -302,5 +367,43 @@
             map.invalidateSize();
         }, 400);
     }
+
+    // Delivery method radio card highlight & double-submit prevention
+    document.addEventListener("DOMContentLoaded", function() {
+        const methodCards = document.querySelectorAll('.delivery-method-card');
+        document.querySelectorAll('input[name="delivery_method"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                methodCards.forEach(c => c.classList.remove('border-success', 'border-primary', 'border-info', 'bg-success', 'bg-primary', 'bg-info', 'bg-opacity-10'));
+                const parentCard = this.closest('.delivery-method-card');
+                if (parentCard) {
+                    if (this.value === 'DONOR_SELF_TRANSPORT') parentCard.classList.add('border-success', 'bg-success', 'bg-opacity-10');
+                    else if (this.value === 'RECIPIENT_SELF_COLLECTION') parentCard.classList.add('border-info', 'bg-info', 'bg-opacity-10');
+                    else parentCard.classList.add('border-primary', 'bg-primary', 'bg-opacity-10');
+                }
+            });
+        });
+
+        const createForm = document.getElementById('donationCreateForm');
+        let submitted = false;
+        if (createForm) {
+            createForm.addEventListener('submit', function(e) {
+                if (submitted) {
+                    e.preventDefault();
+                    return;
+                }
+                const submitter = e.submitter;
+                submitted = true;
+                if (submitter) {
+                    const hiddenAction = document.createElement('input');
+                    hiddenAction.type = 'hidden';
+                    hiddenAction.name = submitter.name || 'action';
+                    hiddenAction.value = submitter.value || 'submit';
+                    createForm.appendChild(hiddenAction);
+                    submitter.disabled = true;
+                    submitter.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...';
+                }
+            });
+        }
+    });
 </script>
 {% endblock %}

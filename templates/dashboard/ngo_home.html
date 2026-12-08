@@ -13,9 +13,10 @@
         </span>
         {% endif %}
     </div>
-    <div class="d-flex gap-2">
-        <a href="{% url 'create_food_request' %}" class="btn btn-outline-success rounded-pill px-3 shadow-sm"><i class="fa-solid fa-plus me-2"></i>Request Food</a>
-        <a href="{% url 'ngo_map_view' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-magnifying-glass-location me-2"></i>Find Food</a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'create_food_request' %}" class="btn btn-outline-success rounded-pill px-3 shadow-sm"><i class="fa-solid fa-clipboard-list me-2"></i>My Food Requirements</a>
+        <a href="{% url 'ngo_reservations' %}" class="btn btn-outline-primary rounded-pill px-3 shadow-sm"><i class="fa-solid fa-list-check me-2"></i>My Requests</a>
+        <a href="{% url 'ngo_map_view' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-magnifying-glass-location me-2"></i>Available Donations</a>
     </div>
 </div>
 

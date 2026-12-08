@@ -81,19 +81,40 @@
                         <a href="{% url 'admin_users' %}" class="btn btn-light w-100 py-4 rounded-4 shadow-sm border text-start hover-lift">
                             <i class="fa-solid fa-users-gear fs-2 text-primary mb-3"></i>
                             <h6 class="fw-bold mb-1 text-dark">Manage Users</h6>
-                            <small class="text-muted d-block">Approve & Suspend</small>
+                            <small class="text-muted d-block">Approve &amp; Suspend</small>
                         </a>
                     </div>
                     <div class="col-sm-4">
                         <a href="{% url 'admin_deliveries' %}" class="btn btn-light w-100 py-4 rounded-4 shadow-sm border text-start hover-lift">
-                            <i class="fa-solid fa-map-location-dot fs-2 text-success mb-3"></i>
-                            <h6 class="fw-bold mb-1 text-dark">Live Map</h6>
-                            <small class="text-muted d-block">Track Volunteers</small>
+                            <i class="fa-solid fa-truck-ramp-box fs-2 text-success mb-3"></i>
+                            <h6 class="fw-bold mb-1 text-dark">Delivery Management</h6>
+                            <small class="text-muted d-block">All Methods &amp; Tracking</small>
+                        </a>
+                    </div>
+                    <div class="col-sm-4">
+                        <a href="{% url 'admin_priority_monitor' %}" class="btn btn-light w-100 py-4 rounded-4 shadow-sm border text-start hover-lift">
+                            <i class="fa-solid fa-ranking-star fs-2 text-warning mb-3"></i>
+                            <h6 class="fw-bold mb-1 text-dark">Priority Monitoring</h6>
+                            <small class="text-muted d-block">Safety &amp; Urgency Watch</small>
+                        </a>
+                    </div>
+                    <div class="col-sm-4">
+                        <a href="{% url 'admin_reward_management' %}" class="btn btn-light w-100 py-4 rounded-4 shadow-sm border text-start hover-lift">
+                            <i class="fa-solid fa-trophy fs-2 text-success mb-3"></i>
+                            <h6 class="fw-bold mb-1 text-dark">Reward Management</h6>
+                            <small class="text-muted d-block">Points &amp; Audit Logs</small>
+                        </a>
+                    </div>
+                    <div class="col-sm-4">
+                        <a href="{% url 'admin_recovery_monitor' %}" class="btn btn-light w-100 py-4 rounded-4 shadow-sm border text-start hover-lift">
+                            <i class="fa-solid fa-heart-pulse fs-2 text-danger mb-3"></i>
+                            <h6 class="fw-bold mb-1 text-dark">Recovery Monitor</h6>
+                            <small class="text-muted d-block">Reassignment &amp; Timers</small>
                         </a>
                     </div>
                     <div class="col-sm-4">
                         <a href="{% url 'admin_analytics' %}" class="btn btn-light w-100 py-4 rounded-4 shadow-sm border text-start hover-lift">
-                            <i class="fa-solid fa-chart-line fs-2 text-warning mb-3"></i>
+                            <i class="fa-solid fa-chart-line fs-2 text-primary mb-3"></i>
                             <h6 class="fw-bold mb-1 text-dark">AI Analytics</h6>
                             <small class="text-muted d-block">Platform Impact</small>
                         </a>

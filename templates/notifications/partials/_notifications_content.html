@@ -1,0 +1,118 @@
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2" data-aos="fade-down">
+    <div>
+        <h3 class="fw-bold mb-0"><i class="fa-solid fa-bell text-warning me-2"></i>Notification Center</h3>
+        <p class="text-muted small mb-0">Real-time updates on food matches, pickups, QR verification, delivery recovery, and rewards.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if unread_count > 0 %}
+        <form action="{% url 'notification_mark_all_read' %}" method="post" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-gradient rounded-pill px-3 shadow-sm">
+                <i class="fa-solid fa-check-double me-1"></i>Mark All Read ({{ unread_count }})
+            </button>
+        </form>
+        {% endif %}
+        {% if total_count > unread_count %}
+        <form action="{% url 'notification_clear_read' %}" method="post" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="fa-solid fa-broom me-1"></i>Clear Read
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Compact Summary & Filter Bar -->
+<div class="card border-0 shadow-sm rounded-4 mb-3">
+    <div class="card-body p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="btn-group btn-group-sm" role="group">
+            <a href="?filter=all" class="btn {% if active_filter == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-start-pill px-3">
+                All ({{ total_count }})
+            </a>
+            <a href="?filter=unread" class="btn {% if active_filter == 'unread' %}btn-primary{% else %}btn-outline-primary{% endif %} px-3">
+                Unread ({{ unread_count }})
+            </a>
+            <a href="?filter=deliveries" class="btn {% if active_filter == 'deliveries' %}btn-success{% else %}btn-outline-success{% endif %} px-3">
+                Deliveries ({{ delivery_count }})
+            </a>
+            <a href="?filter=alerts" class="btn {% if active_filter == 'alerts' %}btn-danger{% else %}btn-outline-danger{% endif %} rounded-end-pill px-3">
+                Alerts ({{ alert_count }})
+            </a>
+        </div>
+        <a href="{% url 'dashboard_home' %}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+            <i class="fa-solid fa-gauge me-1"></i>Back to Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Notification Feed -->
+<div class="row g-3">
+    {% for notif in notifications %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden {% if not notif.is_read %}border-start border-4 border-{{ notif.ui_color }}{% endif %}">
+            <div class="card-body p-3 d-flex align-items-start gap-3">
+                <div class="bg-{{ notif.ui_color }} bg-opacity-10 text-{{ notif.ui_color }} rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px;">
+                    <i class="fa-solid {{ notif.ui_icon }} fs-5"></i>
+                </div>
+
+                <div class="flex-grow-1 min-w-0">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            {% if not notif.is_read %}
+                                <span class="badge bg-{{ notif.ui_color }} rounded-pill" style="font-size: 0.65rem;">NEW</span>
+                            {% endif %}
+                            <span class="badge bg-{{ notif.ui_color }} bg-opacity-10 text-{{ notif.ui_color }} border border-{{ notif.ui_color }} border-opacity-25 rounded-pill" style="font-size: 0.7rem;">
+                                {{ notif.ui_label }}
+                            </span>
+                            <h6 class="fw-bold mb-0 text-dark">{{ notif.title }}</h6>
+                        </div>
+                        <small class="text-muted font-monospace" style="font-size: 0.75rem;">
+                            <i class="fa-regular fa-clock me-1"></i>{{ notif.created_at|timesince }} ago
+                        </small>
+                    </div>
+
+                    <p class="text-secondary small mb-2">{{ notif.message }}</p>
+
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <small class="text-muted" style="font-size: 0.72rem;">{{ notif.created_at|date:"M d, Y • H:i" }}</small>
+                        <div class="d-flex gap-2">
+                            {% if not notif.is_read %}
+                            <form action="{% url 'notification_mark_read' notif.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-xs btn-outline-success rounded-pill px-2 py-1" style="font-size: 0.74rem;">
+                                    <i class="fa-solid fa-check me-1"></i>Mark Read
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="badge bg-light text-muted border rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                                <i class="fa-solid fa-check-double text-success me-1"></i>Read
+                            </span>
+                            {% endif %}
+                            <form action="{% url 'notification_delete' notif.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-1" style="font-size: 0.74rem;" title="Delete Notification">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm rounded-4 text-center py-5 px-3">
+            <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mx-auto mb-3" style="width: 72px; height: 72px;">
+                <i class="fa-solid fa-bell-slash fa-2x text-muted"></i>
+            </div>
+            <h5 class="fw-bold text-dark mb-1">No Notifications in This View</h5>
+            <p class="text-muted small mb-3">When food donations are matched, picked up, or verified via QR, attractive live alerts will appear here.</p>
+            <div>
+                <a href="{% url 'dashboard_home' %}" class="btn btn-gradient btn-sm rounded-pill px-4">Go to Dashboard</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>

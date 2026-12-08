@@ -67,6 +67,7 @@
             <form method="post" id="qr-verify-form">
                 {% csrf_token %}
                 <input type="hidden" name="qr_code_data" id="qr_code_data" value="">
+                <input type="hidden" name="next_stage" value="{{ next_stage|default:'' }}">
                 
                 <div class="pt-2">
                     <!-- Manual/Fallback simulation button for headless / testing environments -->

@@ -200,18 +200,23 @@
 </script>
 {% endif %}
 
-<div class="row g-4 mb-5" data-aos="fade-up">
+<div class="row g-4 mb-5" data-aos="fade-up" id="priority-donations">
     <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <div>
-                <h4 class="fw-bold mb-1">Available Food Rescues (Choose a Donation)</h4>
-                <p class="text-muted small mb-0">Inspect donor &amp; Food Recipient locations, turn ON your live location, and claim your rescue task</p>
+                <h4 class="fw-bold mb-1"><i class="fa-solid fa-ranking-star text-primary me-2"></i>All Priority Donations</h4>
+                <p class="text-muted small mb-0">Volunteer Delivery tasks ordered descending by AI Priority Score (excludes Donor Self-Transport &amp; Recipient Self-Collection)</p>
             </div>
-            {% if pending_reservations %}
-            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">
-                <i class="fa-solid fa-bell me-1"></i> {{ pending_reservations|length }} Rescue{{ pending_reservations|length|pluralize }} Ready
-            </span>
-            {% endif %}
+            <div class="d-flex align-items-center gap-2">
+                <a href="{% url 'volunteer_rewards' %}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                    <i class="fa-solid fa-trophy me-1"></i>My Rewards
+                </a>
+                {% if pending_reservations %}
+                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2">
+                    <i class="fa-solid fa-bell me-1"></i> {{ pending_reservations|length }} Priority Task{{ pending_reservations|length|pluralize }}
+                </span>
+                {% endif %}
+            </div>
         </div>
         
         <div class="row g-4">
@@ -221,13 +226,11 @@
                     <div style="height: 160px; position: relative;" class="overflow-hidden bg-light">
                         <img src="{{ reservation.donation.image_url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ reservation.donation.food_name }}" onerror="this.onerror=null; this.src='/static/images/food/meals.jpg';">
                         <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 start-0 m-2 px-2 py-1 rounded-pill small">
-                            <i class="fa-solid fa-utensils me-1"></i>{{ reservation.donation.category }}
+                            {{ reservation.donation.food_condition|default:reservation.donation.category }}
                         </span>
-                        {% if reservation.donation.priority_score %}
                         <span class="badge bg-warning text-dark position-absolute top-0 end-0 m-2 px-2 py-1 rounded-pill small fw-bold shadow-sm">
-                            <i class="fa-solid fa-bolt me-1"></i>AI: {{ reservation.donation.priority_score|floatformat:0 }}%
+                            <i class="fa-solid fa-bolt me-1"></i>Priority: {{ reservation.priority_score|floatformat:0 }}/100
                         </span>
-                        {% endif %}
                     </div>
                     
                     <div class="card-body p-4 d-flex flex-column justify-content-between">
@@ -236,27 +239,78 @@
                                 <h5 class="fw-bold mb-0 text-truncate" title="{{ reservation.donation.food_name }}">{{ reservation.donation.food_name }}</h5>
                                 <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2 py-1 small fw-semibold">{{ reservation.donation.quantity }}</span>
                             </div>
+
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <span class="badge {% if reservation.urgency_label == 'CRITICAL' %}bg-danger{% elif reservation.urgency_label == 'HIGH' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %} rounded-pill" style="font-size: 0.7rem;">
+                                    Urgency: {{ reservation.urgency_label }}
+                                </span>
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" style="font-size: 0.7rem;">
+                                    <i class="fa-solid fa-coins me-1"></i>+{{ reservation.expected_points }} (+{{ reservation.on_time_bonus }} on-time) pts
+                                </span>
+                            </div>
                             
                             <div class="mb-3 small">
                                 <p class="text-muted mb-1 text-truncate" title="{{ reservation.donation.pickup_location }}">
                                     <i class="fa-solid fa-location-dot text-danger me-2"></i><strong>Pickup:</strong> {{ reservation.donation.pickup_location }}
                                 </p>
                                 <p class="text-muted mb-1 text-truncate" title="{{ reservation.ngo.username }}">
-                                    <i class="fa-solid fa-hands-holding-child text-success me-2"></i><strong>Deliver To:</strong> {{ reservation.ngo.ngo_profile.organization_name|default:reservation.ngo.username }}
+                                    <i class="fa-solid fa-hands-holding-child text-success me-2"></i><strong>Recipient:</strong> {{ reservation.ngo.ngo_profile.organization_name|default:reservation.ngo.username }} ({{ reservation.recipient_category }})
                                 </p>
-                                <p class="text-muted mb-0">
-                                    <i class="fa-solid fa-clock text-warning me-2"></i><strong>Deadline:</strong> {{ reservation.donation.pickup_deadline|date:"M d, H:i" }}
+                                <p class="text-muted mb-1">
+                                    <i class="fa-solid fa-route text-primary me-2"></i><strong>Distance:</strong> {{ reservation.distance_km }} km • ~{{ reservation.est_travel_mins }} mins
+                                </p>
+                                <p class="text-muted mb-1">
+                                    <i class="fa-solid fa-motorcycle text-info me-2"></i><strong>Method:</strong> {{ reservation.donation.get_delivery_method_display }}
+                                </p>
+                                <p class="text-danger mb-0">
+                                    <i class="fa-solid fa-clock me-2"></i><strong>Safe Deadline:</strong> {{ reservation.donation.pickup_deadline|date:"M d, H:i" }}
                                 </p>
                             </div>
                         </div>
                         
                         <div class="d-grid gap-2 pt-2 border-top border-light">
-                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill fw-semibold" id="toggleBtn{{ reservation.id }}" onclick="toggleInlineRescue({{ reservation.id }}, {{ reservation.donation.get_latitude }}, {{ reservation.donation.get_longitude }}, '{{ reservation.donation.food_name|escapejs }}', {{ reservation.ngo.latitude|default:13.0827 }}, {{ reservation.ngo.longitude|default:80.2707 }}, '{{ reservation.ngo.username|escapejs }}')">
-                                <i class="fa-solid fa-map-location-dot me-1"></i> <span id="toggleText{{ reservation.id }}">View Route &amp; Details</span>
-                            </button>
-                            <button type="button" class="btn btn-gradient btn-sm rounded-pill shadow-sm py-2 fw-semibold" onclick="expandAndFocusGps({{ reservation.id }}, {{ reservation.donation.get_latitude }}, {{ reservation.donation.get_longitude }}, '{{ reservation.donation.food_name|escapejs }}', {{ reservation.ngo.latitude|default:13.0827 }}, {{ reservation.ngo.longitude|default:80.2707 }}, '{{ reservation.ngo.username|escapejs }}')">
-                                <i class="fa-solid fa-hand-holding-heart me-1"></i> Choose &amp; Accept
-                            </button>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'food_details' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill flex-fill fw-semibold">
+                                    <i class="fa-solid fa-eye me-1"></i>View Details
+                                </a>
+                                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill flex-fill fw-semibold" id="toggleBtn{{ reservation.id }}" onclick="toggleInlineRescue({{ reservation.id }}, {{ reservation.donation.get_latitude }}, {{ reservation.donation.get_longitude }}, '{{ reservation.donation.food_name|escapejs }}', {{ reservation.ngo.latitude|default:13.0827 }}, {{ reservation.ngo.longitude|default:80.2707 }}, '{{ reservation.ngo.username|escapejs }}')">
+                                    <i class="fa-solid fa-map-location-dot me-1"></i><span id="toggleText{{ reservation.id }}">Route</span>
+                                </button>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <form action="{% url 'accept_delivery' reservation.id %}" method="post" class="flex-fill">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-gradient btn-sm rounded-pill w-100 shadow-sm fw-semibold">
+                                        <i class="fa-solid fa-check me-1"></i>Accept Task
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill fw-semibold" data-bs-toggle="modal" data-bs-target="#rejectOpenModal{{ reservation.id }}">
+                                    <i class="fa-solid fa-xmark me-1"></i>Reject Task
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reject Open Task Modal -->
+                    <div class="modal fade" id="rejectOpenModal{{ reservation.id }}" tabindex="-1" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 rounded-4 shadow p-3">
+                                <div class="modal-header border-0 pb-0">
+                                    <h5 class="modal-title fw-bold text-danger"><i class="fa-solid fa-xmark me-2"></i>Reject Priority Task</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form action="{% url 'volunteer_reject_open_task' reservation.id %}" method="post">
+                                    {% csrf_token %}
+                                    <div class="modal-body py-3">
+                                        <p class="small text-muted">Confirm rejecting <strong>{{ reservation.donation.food_name }}</strong>. This task will not be assigned to you again unnecessarily.</p>
+                                        <input type="text" name="rejection_reason" class="form-control form-control-sm" placeholder="Reason (e.g., Too far, Vehicle unavailable)" required>
+                                    </div>
+                                    <div class="modal-footer border-0 pt-0">
+                                        <button type="button" class="btn btn-light btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="submit" class="btn btn-danger btn-sm rounded-pill px-4">Confirm Reject Task</button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>
 
@@ -403,14 +457,74 @@
     </div>
 </div>
 
-<div class="row g-4" data-aos="fade-up" data-aos-delay="100">
+<!-- Recommended for You Section -->
+<div class="row g-4 mb-5" data-aos="fade-up" id="recommended-for-you">
     <div class="col-12">
-        <div class="d-flex justify-content-between align-items-center mb-3">
-            <h4 class="fw-bold mb-0">My Assignments</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="fa-solid fa-wand-magic-sparkles text-success me-2"></i>Recommended for You</h4>
+                <p class="text-muted small mb-0">
+                    Personalized using your location, availability ({{ vol_available|yesno:"Online,Offline" }}), vehicle ({{ vol_profile.vehicle_type|default:"Standard" }}), active workload ({{ current_workload }}), and priority
+                </p>
+            </div>
+            <div class="btn-group btn-group-sm" role="group">
+                <a href="?rec_filter=highest_priority#recommended-for-you" class="btn btn-outline-primary {% if rec_filter == 'highest_priority' %}active{% endif %}">Highest Priority</a>
+                <a href="?rec_filter=nearest#recommended-for-you" class="btn btn-outline-primary {% if rec_filter == 'nearest' %}active{% endif %}">Nearest</a>
+                <a href="?rec_filter=most_urgent#recommended-for-you" class="btn btn-outline-primary {% if rec_filter == 'most_urgent' %}active{% endif %}">Most Urgent</a>
+                <a href="?rec_filter=available_tasks#recommended-for-you" class="btn btn-outline-primary {% if rec_filter == 'available_tasks' %}active{% endif %}">Available Tasks</a>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            {% for rec in recommended_tasks %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill mb-1" style="font-size: 0.7rem;">
+                                    Match Score: {{ rec.rec_score }}%
+                                </span>
+                                <h6 class="fw-bold mb-0">{{ rec.donation.food_name }}</h6>
+                            </div>
+                            <span class="badge bg-light text-dark border rounded-pill small">{{ rec.distance_km }} km</span>
+                        </div>
+                        <p class="text-muted small mb-1"><i class="fa-solid fa-box text-primary me-1"></i>{{ rec.donation.quantity }} • {{ rec.recipient_category }}</p>
+                        <p class="text-muted small mb-3"><i class="fa-solid fa-clock text-danger me-1"></i>Safe until {{ rec.donation.pickup_deadline|date:"M d, H:i" }}</p>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'food_details' rec.donation.id %}" class="btn btn-sm btn-outline-secondary rounded-pill flex-fill">View Details</a>
+                            <form action="{% url 'accept_delivery' rec.id %}" method="post" class="flex-fill">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-success rounded-pill w-100">Accept Task</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <div class="col-12">
+                <div class="alert alert-light border rounded-4 text-center py-4 text-muted mb-0">
+                    {% if not vol_available and rec_filter == 'available_tasks' %}
+                        You are currently Offline. Switch your availability to <strong>Online &amp; Ready</strong> to view available tasks.
+                    {% else %}
+                        No additional volunteer recommendations match this filter right now.
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- My Assigned Tasks Section -->
+<div class="row g-4" data-aos="fade-up" data-aos-delay="100" id="assigned-tasks">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h4 class="fw-bold mb-0"><i class="fa-solid fa-boxes-stacked text-primary me-2"></i>My Assigned Tasks</h4>
             <div class="btn-group btn-group-sm" role="group">
                 <button type="button" class="btn btn-outline-secondary active" onclick="filterDeliveries('ALL', this)">All</button>
                 <button type="button" class="btn btn-outline-warning" onclick="filterDeliveries('ACTIVE', this)">In Progress</button>
-                <button type="button" class="btn btn-outline-success" onclick="filterDeliveries('DELIVERED', this)"><i class="fa-solid fa-circle-check me-1"></i>Completed Delivered</button>
+                <button type="button" class="btn btn-outline-success" onclick="filterDeliveries('DELIVERED', this)"><i class="fa-solid fa-circle-check me-1"></i>Delivered</button>
             </div>
         </div>
         
@@ -419,10 +533,10 @@
                 <table class="table table-borderless table-hover align-middle mb-0" id="assignmentsTable">
                     <thead class="bg-light text-muted small text-uppercase">
                         <tr>
-                            <th class="ps-4 py-3">Food Item</th>
-                            <th class="py-3">Locations</th>
-                            <th class="py-3">Status</th>
-                            <th class="pe-4 py-3 text-end">Action</th>
+                            <th class="ps-4 py-3">Donation &amp; ETA</th>
+                            <th class="py-3">Pickup &amp; Recipient</th>
+                            <th class="py-3">Status &amp; QR</th>
+                            <th class="pe-4 py-3 text-end">Task Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -433,36 +547,75 @@
                                     <img src="{{ delivery.donation.image_url }}" alt="{{ delivery.donation.food_name }}" class="rounded-3 me-3 border" style="width: 44px; height: 44px; object-fit: cover;" onerror="this.onerror=null; this.src='/static/images/food/meals.jpg';">
                                     <div>
                                         <h6 class="fw-bold mb-0">{{ delivery.donation.food_name }}</h6>
-                                        <small class="text-muted">{{ delivery.donation.quantity }}</small>
+                                        <small class="text-muted">{{ delivery.donation.quantity }} • Deadline: {{ delivery.donation.pickup_deadline|date:"M d, H:i" }}</small>
                                     </div>
                                 </div>
                             </td>
                             <td class="py-3">
-                                <div class="small mb-1"><span class="text-muted">From:</span> {{ delivery.donation.pickup_location|truncatechars:20 }}</div>
-                                <div class="small"><span class="text-muted">To:</span> {{ delivery.donation.reservation.ngo.ngo_profile.organization_name|default:delivery.donation.reservation.ngo.username|default:"Recipient Center" }}</div>
+                                <div class="small mb-1"><span class="text-muted">Pickup:</span> {{ delivery.donation.pickup_location|truncatechars:26 }}</div>
+                                <div class="small"><span class="text-muted">To:</span> {{ delivery.donation.reservation.ngo.ngo_profile.organization_name|default:delivery.donation.reservation.ngo.username|default:"Food Recipient" }}</div>
                             </td>
                             <td class="py-3">
-                                <span class="badge {% if delivery.status == 'ASSIGNED' %}bg-secondary{% elif delivery.status == 'IN_TRANSIT' %}bg-info text-dark{% elif delivery.status == 'DELIVERED' %}bg-success{% endif %} rounded-pill px-3 py-2">
+                                <span class="badge {% if delivery.status == 'ASSIGNED' or delivery.status == 'ACCEPTED' %}bg-secondary{% elif delivery.status == 'PICKUP_STARTED' %}bg-warning text-dark{% elif delivery.status == 'FOOD_COLLECTED' %}bg-info text-dark{% elif delivery.status == 'IN_TRANSIT' or delivery.status == 'OUT_FOR_DELIVERY' %}bg-primary{% elif delivery.status == 'DELIVERED' %}bg-success{% else %}bg-danger{% endif %} rounded-pill px-3 py-1">
                                     {{ delivery.get_status_display }}
                                 </span>
+                                <div class="small text-muted mt-1" style="font-size: 0.72rem;">
+                                    QR:
+                                    {% if delivery.qr_verified_delivery %}
+                                        <span class="text-success fw-semibold">Delivery Verified</span>
+                                    {% elif delivery.qr_verified_pickup %}
+                                        <span class="text-primary fw-semibold">Pickup Verified</span>
+                                    {% else %}
+                                        <span>Pending Scan</span>
+                                    {% endif %}
+                                </div>
                             </td>
                             <td class="pe-4 py-3 text-end">
-                                <div class="d-flex justify-content-end gap-2">
-                                    {% if delivery.status != 'DELIVERED' %}
-                                    <a href="{% url 'volunteer_navigation' delivery.id %}" class="btn btn-sm btn-outline-primary rounded-pill"><i class="fa-solid fa-location-arrow me-1"></i> Nav</a>
+                                <div class="d-flex justify-content-end flex-wrap gap-1">
+                                    {% if delivery.status != 'DELIVERED' and delivery.status != 'CANCELLED' %}
+                                    <a href="{% url 'volunteer_navigation' delivery.id %}" class="btn btn-sm btn-outline-primary rounded-pill">
+                                        <i class="fa-solid fa-location-arrow me-1"></i>View Route
+                                    </a>
                                     {% endif %}
                                     
-                                    {% if delivery.status == 'ASSIGNED' %}
-                                        <a href="{% url 'pickup_qr_scanner' delivery.id %}" class="btn btn-sm btn-gradient rounded-pill"><i class="fa-solid fa-qrcode me-1"></i> Scan Pickup</a>
-                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#cancelDeliveryModal{{ delivery.id }}" title="Cancel Delivery Assignment">
-                                            <i class="fa-solid fa-xmark me-1"></i> Cancel
+                                    {% if delivery.status == 'ASSIGNED' or delivery.status == 'ACCEPTED' %}
+                                        <form action="{% url 'volunteer_start_pickup' delivery.id %}" method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-warning rounded-pill fw-semibold">
+                                                <i class="fa-solid fa-person-biking me-1"></i>Start Pickup
+                                            </button>
+                                        </form>
+                                        <a href="{% url 'pickup_qr_scanner' delivery.id %}?next_stage=collected" class="btn btn-sm btn-gradient rounded-pill">
+                                            <i class="fa-solid fa-qrcode me-1"></i>Confirm Food Pickup
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" data-bs-toggle="modal" data-bs-target="#cancelDeliveryModal{{ delivery.id }}">
+                                            <i class="fa-solid fa-xmark me-1"></i>Cancel
                                         </button>
-                                    {% elif delivery.status == 'IN_TRANSIT' %}
-                                        <button type="button" class="btn btn-sm btn-gradient rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModal{{ delivery.id }}" title="Present QR code to Food Recipient upon arrival">
-                                            <i class="fa-solid fa-qrcode me-1"></i> Show Delivery QR
+                                    {% elif delivery.status == 'PICKUP_STARTED' %}
+                                        <a href="{% url 'pickup_qr_scanner' delivery.id %}?next_stage=collected" class="btn btn-sm btn-gradient rounded-pill">
+                                            <i class="fa-solid fa-qrcode me-1"></i>Confirm Food Pickup
+                                        </a>
+                                    {% elif delivery.status == 'FOOD_COLLECTED' or delivery.status == 'PICKED_UP' %}
+                                        <form action="{% url 'volunteer_start_delivery' delivery.id %}" method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm btn-gradient rounded-pill">
+                                                <i class="fa-solid fa-truck-fast me-1"></i>Start Delivery
+                                            </button>
+                                        </form>
+                                    {% elif delivery.status == 'IN_TRANSIT' or delivery.status == 'OUT_FOR_DELIVERY' %}
+                                        <button type="button" class="btn btn-sm btn-gradient rounded-pill shadow-sm" data-bs-toggle="modal" data-bs-target="#handoverQrModal{{ delivery.id }}">
+                                            <i class="fa-solid fa-qrcode me-1"></i>View QR Status
                                         </button>
-                                    {% else %}
-                                        <a href="{% url 'delivery_success' delivery.id %}" class="btn btn-sm btn-outline-success rounded-pill shadow-sm"><i class="fa-solid fa-award me-1"></i> View Certificate</a>
+                                    {% elif delivery.status == 'DELIVERED' %}
+                                        <a href="{% url 'delivery_success' delivery.id %}" class="btn btn-sm btn-outline-success rounded-pill shadow-sm">
+                                            <i class="fa-solid fa-award me-1"></i>View Certificate
+                                        </a>
+                                    {% endif %}
+
+                                    {% if delivery.status != 'DELIVERED' and delivery.status != 'CANCELLED' %}
+                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bs-toggle="modal" data-bs-target="#reportProblemModal{{ delivery.id }}">
+                                        <i class="fa-solid fa-triangle-exclamation me-1 text-danger"></i>Report Problem
+                                    </button>
                                     {% endif %}
                                 </div>
                             </td>
@@ -471,7 +624,7 @@
                         <tr>
                             <td colspan="4" class="text-center text-muted py-5">
                                 <i class="fa-solid fa-box-open fs-2 mb-3 opacity-50"></i>
-                                <p class="mb-0">You have no active or past deliveries.</p>
+                                <p class="mb-0">You have no assigned tasks yet.</p>
                             </td>
                         </tr>
                         {% endfor %}
@@ -482,9 +635,9 @@
     </div>
 </div>
 
-<!-- Cancel Delivery & Handover QR Modals -->
+<!-- Cancel Delivery, Report Problem & Handover QR Modals -->
 {% for delivery in deliveries %}
-    {% if delivery.status == 'IN_TRANSIT' %}
+    {% if delivery.status == 'IN_TRANSIT' or delivery.status == 'OUT_FOR_DELIVERY' %}
     <div class="modal fade" id="handoverQrModal{{ delivery.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
             <div class="modal-content border-0 rounded-4 shadow-lg text-center p-4">
@@ -514,7 +667,52 @@
     </div>
     {% endif %}
 
-    {% if delivery.status == 'ASSIGNED' %}
+    {% if delivery.status != 'DELIVERED' and delivery.status != 'CANCELLED' %}
+    <!-- Report Problem Modal -->
+    <div class="modal fade" id="reportProblemModal{{ delivery.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Report Delivery Problem</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="{% url 'volunteer_report_problem' delivery.id %}" method="post">
+                    {% csrf_token %}
+                    <div class="modal-body p-4 text-start">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Issue Category</label>
+                            <select name="issue_type" class="form-select" required>
+                                <option value="Unable to reach Donor">Unable to reach Donor</option>
+                                <option value="Unable to reach Recipient">Unable to reach Recipient</option>
+                                <option value="Vehicle problem">Vehicle problem</option>
+                                <option value="Delay">Delay</option>
+                                <option value="Other delivery issue">Other delivery issue</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Details / Explanation</label>
+                            <textarea name="issue_notes" class="form-control" rows="3" placeholder="Describe the issue clearly for Admin & recovery team..." required></textarea>
+                        </div>
+                        {% if not delivery.qr_verified_pickup %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="request_reassignment" value="1" id="reqReassign{{ delivery.id }}">
+                            <label class="form-check-label small" for="reqReassign{{ delivery.id }}">
+                                Trigger automatic volunteer reassignment / recovery
+                            </label>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4">Submit Problem Report</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if delivery.status == 'ASSIGNED' or delivery.status == 'ACCEPTED' %}
     <div class="modal fade" id="cancelDeliveryModal{{ delivery.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4 shadow-lg text-center p-3">

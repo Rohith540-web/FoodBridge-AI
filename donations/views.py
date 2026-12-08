@@ -1,16 +1,27 @@
 import os
 import qrcode
 from io import BytesIO
+from datetime import timedelta
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.files.base import ContentFile
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
 from .forms import DonationForm
 from .models import Donation
-from ai_module.utils import predict_freshness, predict_demand_score, calculate_priority_score
+from ai_module.priority import recalculate_donation_priority, is_food_safe_eligible
 from users.models import CustomUser
 from notifications.models import Notification
+
+
+def _notify_admins(title, message):
+    admins = CustomUser.objects.filter(Q(is_superuser=True) | Q(is_staff=True), is_active=True)
+    Notification.objects.bulk_create([
+        Notification(user=adm, title=title, message=message) for adm in admins
+    ])
 
 
 @login_required
@@ -21,69 +32,102 @@ def create_donation(request):
     if request.method == 'POST':
         form = DonationForm(request.POST, request.FILES)
         if form.is_valid():
-            donation = form.save(commit=False)
-            donation.donor = request.user
-
-            action = request.POST.get('action')
-            if action == 'draft':
-                donation.status = 'DRAFT'
-                donation.save()
-                messages.success(request, 'Draft saved successfully.')
+            food_name = form.cleaned_data.get('food_name')
+            quantity = form.cleaned_data.get('quantity')
+            recent_dup = Donation.objects.filter(
+                donor=request.user,
+                food_name=food_name,
+                quantity=quantity,
+                created_at__gte=timezone.now() - timedelta(seconds=10)
+            ).first()
+            if recent_dup:
+                messages.info(request, f"Donation '{recent_dup.food_name}' ({recent_dup.donation_code}) was already recorded.")
                 return redirect('donation_history')
 
-            donation.status = 'AVAILABLE'
-            lat = request.POST.get('latitude')
-            lng = request.POST.get('longitude')
-            if lat and lng:
-                try:
-                    donation.latitude = float(lat)
-                    donation.longitude = float(lng)
-                except (ValueError, TypeError):
-                    pass
-            if not donation.latitude or not donation.longitude:
-                donation.latitude = donation.get_latitude
-                donation.longitude = donation.get_longitude
+            with transaction.atomic():
+                donation = form.save(commit=False)
+                donation.donor = request.user
 
-            donation.save()  # Save first to get a primary key
+                lat = request.POST.get('latitude')
+                lng = request.POST.get('longitude')
+                if lat and lng:
+                    try:
+                        donation.latitude = float(lat)
+                        donation.longitude = float(lng)
+                    except (ValueError, TypeError):
+                        pass
+                if not donation.latitude or not donation.longitude:
+                    donation.latitude = donation.get_latitude
+                    donation.longitude = donation.get_longitude
 
-            # AI Predictions
-            donation.freshness_score = predict_freshness(donation.category, donation.preparation_time)
-            donation.demand_score = predict_demand_score(donation.pickup_location)
-            donation.priority_score = calculate_priority_score(donation.freshness_score, donation.demand_score)
+                action = request.POST.get('action', 'submit')
+                if action == 'draft':
+                    donation.status = 'DRAFT'
+                    donation.save()
+                    messages.success(request, f"Draft '{donation.food_name}' ({donation.donation_code}) saved successfully.")
+                    return redirect('donation_history')
 
-            # Generate QR Code
-            qr = qrcode.QRCode(version=1, box_size=10, border=4)
-            qr_data = (
-                f"Donation_ID:{donation.id}, Food:{donation.food_name}, "
-                f"Donor_ID:{donation.donor.id}, Expiry:{donation.pickup_deadline}"
-            )
-            qr.add_data(qr_data)
-            qr.make(fit=True)
-            img = qr.make_image(fill_color="black", back_color="white")
+                # Admin approval workflow: unverified donor accounts require admin approval
+                donor_profile = getattr(request.user, 'donor_profile', None)
+                if donor_profile and not donor_profile.is_verified:
+                    donation.status = 'PENDING_APPROVAL'
+                else:
+                    donation.status = 'AVAILABLE'
 
-            buffer = BytesIO()
-            img.save(buffer, format="PNG")
-            file_name = f"qr_{request.user.username}_{donation.id}.png"
-            donation.qr_code.save(file_name, ContentFile(buffer.getvalue()), save=False)
+                donation.save()  # Save first to get primary key & donation_code
 
-            donation.save()
+                # Calculate server-side AI priority score (food safety + urgency + delivery method)
+                recalculate_donation_priority(donation, save=False)
 
-            # Notify all active NGOs
-            ngos = CustomUser.objects.filter(role='NGO', is_active=True)
-            notifications = [
-                Notification(
-                    user=ngo,
-                    title="New High Priority Food Available!",
-                    message=(
-                        f"A new donation '{donation.food_name}' is available near you "
-                        f"with a priority score of {donation.priority_score}."
-                    ),
+                # Generate QR Code
+                qr = qrcode.QRCode(version=1, box_size=10, border=4)
+                qr_data = (
+                    f"Donation_ID:{donation.id}, Code:{donation.donation_code}, "
+                    f"Food:{donation.food_name}, Donor_ID:{donation.donor.id}, "
+                    f"Method:{donation.delivery_method}, Expiry:{donation.pickup_deadline}"
                 )
-                for ngo in ngos
-            ]
-            Notification.objects.bulk_create(notifications)
+                qr.add_data(qr_data)
+                qr.make(fit=True)
+                img = qr.make_image(fill_color="black", back_color="white")
 
-            messages.success(request, 'Donation uploaded successfully.')
+                buffer = BytesIO()
+                img.save(buffer, format="PNG")
+                file_name = f"qr_{request.user.username}_{donation.id}.png"
+                donation.qr_code.save(file_name, ContentFile(buffer.getvalue()), save=False)
+                donation.save()
+
+            # Notify Admin
+            _notify_admins(
+                title=f"New Donation Created ({donation.donation_code})",
+                message=(
+                    f"Donor {request.user.username} submitted '{donation.food_name}' ({donation.quantity}) "
+                    f"via {donation.get_delivery_method_display()}. Status: {donation.get_status_display()}."
+                )
+            )
+
+            # Notify active Food Recipients when AVAILABLE
+            if donation.status == 'AVAILABLE':
+                ngos = CustomUser.objects.filter(role='NGO', is_active=True)
+                Notification.objects.bulk_create([
+                    Notification(
+                        user=ngo,
+                        title="New High Priority Food Available!",
+                        message=(
+                            f"A new donation '{donation.food_name}' ({donation.quantity}) via "
+                            f"{donation.get_delivery_method_display()} is available with priority score {donation.priority_score}."
+                        ),
+                    )
+                    for ngo in ngos
+                ])
+                messages.success(
+                    request,
+                    f"Donation '{donation.food_name}' ({donation.donation_code}) submitted! Initial Priority Score: {donation.priority_score}."
+                )
+            else:
+                messages.info(
+                    request,
+                    f"Donation '{donation.food_name}' ({donation.donation_code}) submitted and is Pending Admin Approval."
+                )
             return redirect('donation_history')
     else:
         form = DonationForm()
@@ -93,14 +137,19 @@ def create_donation(request):
 @login_required
 def donation_history(request):
     if request.user.role == 'DONOR':
-        donations = Donation.objects.filter(donor=request.user).order_by('-created_at')
+        donations = Donation.objects.filter(donor=request.user).select_related(
+            'reservation', 'reservation__ngo', 'reservation__ngo__ngo_profile',
+            'delivery', 'delivery__volunteer'
+        ).order_by('-created_at')
     else:
         donations = Donation.objects.none()
     return render(request, 'donations/my_listings.html', {'donations': donations})
 
 
 def browse_food(request):
-    donations = Donation.objects.filter(status='AVAILABLE').order_by('-created_at')
+    donations = Donation.objects.filter(
+        status='AVAILABLE', pickup_deadline__gt=timezone.now()
+    ).order_by('-priority_score', '-created_at')
 
     category = request.GET.get('category')
     if category:
@@ -111,8 +160,36 @@ def browse_food(request):
 
 
 def food_details(request, donation_id):
-    donation = get_object_or_404(Donation, id=donation_id)
-    return render(request, 'donations/details.html', {'donation': donation})
+    donation = get_object_or_404(
+        Donation.objects.select_related(
+            'donor', 'donor__donor_profile',
+            'reservation', 'reservation__ngo', 'reservation__ngo__ngo_profile',
+            'delivery', 'delivery__volunteer'
+        ),
+        id=donation_id
+    )
+    donor_profile = getattr(donation.donor, 'donor_profile', None)
+    ngo_profile = None
+    is_verified = False
+    distance_km = None
+    est_travel_mins = None
+
+    if request.user.is_authenticated and request.user.role == 'NGO':
+        ngo_profile = getattr(request.user, 'ngo_profile', None)
+        is_verified = ngo_profile.is_verified if ngo_profile else True
+        from ai_module.priority import compute_priority_breakdown
+        breakdown = compute_priority_breakdown(donation, recipient_user=request.user)
+        distance_km = breakdown.get('distance_km')
+        est_travel_mins = breakdown.get('est_travel_mins')
+
+    return render(request, 'donations/details.html', {
+        'donation': donation,
+        'donor_profile': donor_profile,
+        'ngo_profile': ngo_profile,
+        'is_verified': is_verified,
+        'distance_km': distance_km,
+        'est_travel_mins': est_travel_mins,
+    })
 
 
 def donate_food_redirect(request):
@@ -127,33 +204,182 @@ def donate_food_redirect(request):
 @login_required
 def edit_donation(request, donation_id):
     donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
+    if not donation.is_editable:
+        messages.error(request, f"Donation '{donation.food_name}' cannot be edited in its current status ({donation.get_status_display()}).")
+        return redirect('donation_history')
+
     if request.method == 'POST':
         form = DonationForm(request.POST, request.FILES, instance=donation)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Donation updated successfully.')
+            updated = form.save(commit=False)
+            lat = request.POST.get('latitude')
+            lng = request.POST.get('longitude')
+            if lat and lng:
+                try:
+                    updated.latitude = float(lat)
+                    updated.longitude = float(lng)
+                except (ValueError, TypeError):
+                    pass
+
+            action = request.POST.get('action')
+            if action == 'submit' and updated.status == 'DRAFT':
+                donor_profile = getattr(request.user, 'donor_profile', None)
+                updated.status = 'PENDING_APPROVAL' if (donor_profile and not donor_profile.is_verified) else 'AVAILABLE'
+            elif action == 'draft':
+                updated.status = 'DRAFT'
+
+            updated.save()
+            recalculate_donation_priority(updated, save=True)
+            messages.success(request, f"Donation '{updated.food_name}' updated and priority recalculated ({updated.priority_score}).")
             return redirect('donation_history')
     else:
         form = DonationForm(instance=donation)
-    return render(request, 'donations/create.html', {'form': form, 'edit_mode': True})
+    return render(request, 'donations/create.html', {'form': form, 'edit_mode': True, 'donation': donation})
+
+
+@login_required
+def cancel_donation(request, donation_id):
+    if request.user.role != 'DONOR':
+        return redirect('dashboard_home')
+
+    donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
+    if not donation.is_cancellable:
+        messages.error(request, f"Cannot cancel '{donation.food_name}' because delivery or collection is already in progress or completed.")
+        return redirect('donation_history')
+
+    if request.method == 'POST':
+        with transaction.atomic():
+            if hasattr(donation, 'delivery'):
+                if donation.delivery.volunteer:
+                    Notification.objects.create(
+                        user=donation.delivery.volunteer,
+                        title="Donation Cancelled by Donor",
+                        message=f"Donor {request.user.username} cancelled the donation '{donation.food_name}' ({donation.donation_code})."
+                    )
+                donation.delivery.status = 'CANCELLED'
+                donation.delivery.cancellation_reason = "Cancelled by Donor"
+                donation.delivery.save()
+
+            if hasattr(donation, 'reservation'):
+                if donation.reservation.ngo:
+                    Notification.objects.create(
+                        user=donation.reservation.ngo,
+                        title="Donation Cancelled by Donor",
+                        message=f"Donor {request.user.username} cancelled '{donation.food_name}' ({donation.donation_code})."
+                    )
+                donation.reservation.status = 'CANCELLED'
+                donation.reservation.save()
+
+            donation.status = 'CANCELLED'
+            donation.save()
+
+        _notify_admins(
+            title=f"Donation Cancelled ({donation.donation_code})",
+            message=f"Donor {request.user.username} cancelled '{donation.food_name}'."
+        )
+        messages.success(request, f"Donation '{donation.food_name}' ({donation.donation_code}) has been cancelled.")
+    return redirect('donation_history')
+
+
+@login_required
+def approve_collection_request(request, donation_id):
+    """Donor approves a Food Recipient's Self-Collection request (Workflow 11)."""
+    if request.user.role != 'DONOR':
+        return redirect('dashboard_home')
+
+    donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
+    reservation = getattr(donation, 'reservation', None)
+    if not reservation or reservation.transport_mode != 'SELF_PICKUP':
+        messages.error(request, "No active self-collection request found for this donation.")
+        return redirect('donation_history')
+
+    if request.method == 'POST':
+        from volunteer.models import Delivery
+        with transaction.atomic():
+            reservation.donor_approved = True
+            reservation.donor_approved_at = timezone.now()
+            reservation.status = 'APPROVED'
+            reservation.save()
+
+            delivery, created = Delivery.objects.get_or_create(
+                donation=donation,
+                defaults={
+                    'volunteer': None,
+                    'status': 'FOOD_RECIPIENT_SELF_DELIVERY',
+                    'transport_type': 'RECIPIENT',
+                    'current_recovery_level': 3,
+                }
+            )
+            if not created:
+                delivery.volunteer = None
+                delivery.status = 'FOOD_RECIPIENT_SELF_DELIVERY'
+                delivery.transport_type = 'RECIPIENT'
+                delivery.save()
+
+            donation.status = 'APPROVED'
+            donation.save()
+
+        pickup_window = donation.available_pickup_time.strftime('%b %d, %H:%M') if donation.available_pickup_time else donation.pickup_deadline.strftime('%b %d, %H:%M')
+        Notification.objects.create(
+            user=reservation.ngo,
+            title="Self-Collection Approved by Donor!",
+            message=(
+                f"Donor {request.user.username} approved your self-collection for '{donation.food_name}' "
+                f"({donation.donation_code}). Pickup Location: {donation.pickup_location} | Ready at: {pickup_window}."
+            )
+        )
+        messages.success(request, f"Approved self-collection request for '{donation.food_name}'. Authorized pickup details sent to {reservation.ngo.username}.")
+    return redirect('donation_history')
+
+
+@login_required
+def reject_collection_request(request, donation_id):
+    """Donor declines a Food Recipient's Self-Collection request and releases donation."""
+    if request.user.role != 'DONOR':
+        return redirect('dashboard_home')
+
+    donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
+    reservation = getattr(donation, 'reservation', None)
+    if not reservation:
+        return redirect('donation_history')
+
+    if request.method == 'POST':
+        recipient_user = reservation.ngo
+        with transaction.atomic():
+            if hasattr(donation, 'delivery'):
+                donation.delivery.delete()
+            reservation.delete()
+            donation.status = 'AVAILABLE'
+            donation.save()
+
+        Notification.objects.create(
+            user=recipient_user,
+            title="Self-Collection Request Declined",
+            message=f"Donor {request.user.username} could not accommodate the self-collection request for '{donation.food_name}'."
+        )
+        messages.info(request, f"Declined collection request for '{donation.food_name}'. Donation is AVAILABLE again.")
+    return redirect('donation_history')
 
 
 @login_required
 def delete_donation(request, donation_id):
     donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
     if request.method == 'POST':
+        if donation.status in ('DELIVERED', 'COLLECTED'):
+            messages.error(request, "Cannot delete a donation after completed delivery/collection.")
+            return redirect('donation_history')
         # Notify reserved NGO or assigned volunteer if active
         if hasattr(donation, 'reservation') and donation.reservation.ngo:
             Notification.objects.create(
                 user=donation.reservation.ngo,
-                title="Donation Deleted by Donor",
-                message=f"Donor {request.user.username} deleted the listing for '{donation.food_name}'."
+                title="Donation Cancelled by Donor",
+                message=f"Donor {request.user.username} cancelled the listing for '{donation.food_name}'."
             )
         if hasattr(donation, 'delivery') and donation.delivery.volunteer:
             Notification.objects.create(
                 user=donation.delivery.volunteer,
                 title="Delivery Cancelled",
-                message=f"The listing for '{donation.food_name}' was deleted by the donor."
+                message=f"The listing for '{donation.food_name}' was cancelled by the donor."
             )
         donation.delete()
         messages.success(request, 'Donation deleted successfully.')

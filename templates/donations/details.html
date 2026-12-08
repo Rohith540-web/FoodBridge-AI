@@ -4,74 +4,186 @@
 {% block title %}{{ donation.food_name }} - FoodBridge AI{% endblock %}
 
 {% block content %}
-<div class="container py-5 mt-5">
-    <div class="mb-4">
-        <a href="{% url 'browse_food' %}" class="text-decoration-none text-muted"><i class="fa-solid fa-arrow-left me-2"></i>Back to Browse</a>
+<div class="container py-4 mt-3">
+    <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        {% if user.is_authenticated and user.role == 'NGO' %}
+            <a href="{% url 'ngo_map_view' %}" class="btn btn-sm btn-light rounded-pill px-3 shadow-sm"><i class="fa-solid fa-arrow-left me-2"></i>Back to Available Donations</a>
+        {% elif user.is_authenticated and user.role == 'DONOR' %}
+            <a href="{% url 'donation_history' %}" class="btn btn-sm btn-light rounded-pill px-3 shadow-sm"><i class="fa-solid fa-arrow-left me-2"></i>Back to My Donations</a>
+        {% else %}
+            <a href="{% url 'browse_food' %}" class="btn btn-sm btn-light rounded-pill px-3 shadow-sm"><i class="fa-solid fa-arrow-left me-2"></i>Back to Browse Food</a>
+        {% endif %}
+        <span class="badge bg-dark bg-opacity-75 text-white rounded-pill px-3 py-2 font-monospace">{{ donation.donation_code|default:donation.id }}</span>
     </div>
     
-    <div class="row g-5">
-        <div class="col-md-6">
-            <img src="{{ donation.image_url }}" class="img-fluid rounded-4 shadow-sm w-100" style="object-fit: cover; max-height: 400px;" alt="{{ donation.food_name }}" onerror="this.onerror=null; this.src='/static/images/food/biryani.jpg';">
-            
-            <div class="mt-4 p-4 bg-light rounded-4 shadow-sm">
-                <h5 class="fw-bold mb-3"><i class="fa-solid fa-map-location-dot text-primary me-2"></i>Pickup Location</h5>
-                <p class="text-muted mb-3">{{ donation.pickup_location }}</p>
-                <div id="detailsLocationMap" class="rounded-3 overflow-hidden shadow-sm border mb-3" style="height: 220px; width: 100%;"></div>
-                <a href="https://www.google.com/maps/search/?api=1&query={{ donation.pickup_location|urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm rounded-pill w-100 shadow-sm py-2">
-                    <i class="fa-brands fa-google text-danger me-2"></i>View Location on Google Maps
-                </a>
+    <div class="row g-4">
+        <!-- Left Column: Food Image, Donor Info, Pickup Location Map -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
+                <img src="{{ donation.image_url }}" class="img-fluid w-100" style="object-fit: cover; max-height: 320px;" alt="{{ donation.food_name }}" onerror="this.onerror=null; this.src='/static/images/food/meals.jpg';">
             </div>
-        </div>
-        
-        <div class="col-md-6">
-            <div class="d-flex justify-content-between align-items-start mb-2">
-                <h2 class="fw-bold mb-0 text-gradient">{{ donation.food_name }}</h2>
-                <span class="badge bg-success rounded-pill px-3 py-2 fs-6 shadow-sm">AI Priority: {{ donation.demand_score|default:"N/A"|floatformat:1 }}</span>
-            </div>
-            
-            <p class="lead text-muted mb-4">{{ donation.category }}</p>
-            
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+            <!-- Who is Donating the Food -->
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
                 <div class="card-body p-4">
-                    <h5 class="fw-bold mb-3">Donation Details</h5>
-                    <div class="row g-3">
-                        <div class="col-6">
-                            <p class="text-muted small mb-1">Donor Name</p>
-                            <p class="fw-medium mb-0"><i class="fa-solid fa-user text-primary me-2"></i>{{ donation.donor.username }}</p>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-hand-holding-heart text-success me-2"></i>Who Is Donating</h5>
+                        {% if donor_profile and donor_profile.is_verified %}
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-circle-check me-1"></i>Verified Donor</span>
+                        {% else %}
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary rounded-pill px-3 py-1">Registered Donor</span>
+                        {% endif %}
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-sm-6">
+                            <span class="text-muted d-block">Organisation / Kitchen</span>
+                            <strong class="text-dark">{{ donor_profile.organization_name|default:donation.donor.username }}</strong>
                         </div>
-                        <div class="col-6">
-                            <p class="text-muted small mb-1">Quantity</p>
-                            <p class="fw-medium mb-0"><i class="fa-solid fa-box text-primary me-2"></i>{{ donation.quantity }}</p>
+                        <div class="col-sm-6">
+                            <span class="text-muted d-block">Donor Contact Person</span>
+                            <strong class="text-dark">{{ donation.donor.get_full_name|default:donation.donor.username }}</strong>
                         </div>
-                        <div class="col-6">
-                            <p class="text-muted small mb-1">Prepared At</p>
-                            <p class="fw-medium mb-0"><i class="fa-solid fa-clock text-primary me-2"></i>{{ donation.preparation_time|date:"M d, H:i" }}</p>
+                        <div class="col-sm-6">
+                            <span class="text-muted d-block">Donor Type</span>
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">{{ donor_profile.donor_type|default:"Food Donor" }}</span>
                         </div>
-                        <div class="col-6">
-                            <p class="text-muted small mb-1">Pickup Deadline</p>
-                            <p class="fw-medium mb-0 text-danger"><i class="fa-solid fa-hourglass-end me-2"></i>{{ donation.pickup_deadline|date:"M d, H:i" }}</p>
+                        <div class="col-sm-6">
+                            <span class="text-muted d-block">Food Safety License</span>
+                            <strong class="text-dark">{{ donor_profile.food_safety_license|default:"Verified on File" }}</strong>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted d-block">Phone Number</span>
+                            <strong class="text-dark"><i class="fa-solid fa-phone text-success me-1"></i>{{ donation.donor.phone_number|default:"Available after acceptance" }}</strong>
+                        </div>
+                        <div class="col-sm-6">
+                            <span class="text-muted d-block">Email</span>
+                            <strong class="text-dark text-truncate d-block">{{ donation.donor.email }}</strong>
                         </div>
                     </div>
                 </div>
             </div>
-            
-            <div class="card border-0 shadow-sm rounded-4 mb-4">
+
+            <!-- Where is Their Location -->
+            <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-4">
-                    <h5 class="fw-bold mb-2">Description</h5>
-                    <p class="text-muted">{{ donation.description|default:"No additional description provided." }}</p>
-                    
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-map-location-dot text-danger me-2"></i>Donor Pickup Location</h5>
+                        {% if distance_km %}
+                        <span class="badge bg-primary rounded-pill px-3 py-1"><i class="fa-solid fa-route me-1"></i>{{ distance_km }} km (~{{ est_travel_mins }} mins)</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-dark fw-medium mb-2"><i class="fa-solid fa-location-dot text-danger me-2"></i>{{ donation.pickup_location }}</p>
+                    <div class="mb-3">
+                        <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">
+                            GPS: {{ donation.get_latitude|floatformat:4 }}, {{ donation.get_longitude|floatformat:4 }}
+                        </span>
+                    </div>
+                    <div id="detailsLocationMap" class="rounded-3 overflow-hidden shadow-sm border mb-3" style="height: 220px; width: 100%;"></div>
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ donation.get_latitude }},{{ donation.get_longitude }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm rounded-pill w-100 shadow-sm py-2">
+                        <i class="fa-brands fa-google text-danger me-2"></i>View Location on Google Maps
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column: Whole Food Details & Bottom "Accept It" Control -->
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-2 flex-wrap gap-2">
+                        <div>
+                            <h2 class="fw-bold mb-1 text-gradient">{{ donation.food_name }}</h2>
+                            <p class="text-muted mb-0">{{ donation.category }} • <strong>{{ donation.food_condition }}</strong></p>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-success rounded-pill px-3 py-2 fs-6 shadow-sm">Priority: {{ donation.priority_score|default:donation.demand_score|default:"N/A"|floatformat:1 }}</span>
+                            <div class="mt-1">
+                                <span class="badge bg-info text-dark rounded-pill px-3 py-1">{{ donation.get_status_display }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <h5 class="fw-bold mb-3 text-dark">Complete Donation &amp; Safety Details</h5>
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Donation ID</p>
+                            <p class="fw-semibold font-monospace mb-0 text-dark">{{ donation.donation_code|default:donation.id }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Available Quantity</p>
+                            <p class="fw-semibold mb-0 text-dark"><i class="fa-solid fa-box text-primary me-2"></i>{{ donation.quantity }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Food Condition</p>
+                            <p class="fw-semibold mb-0 text-dark"><i class="fa-solid fa-utensils text-success me-2"></i>{{ donation.food_condition }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Storage Requirements</p>
+                            <p class="fw-semibold mb-0 text-dark"><i class="fa-solid fa-temperature-low text-info me-2"></i>{{ donation.storage_type }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Prepared At</p>
+                            <p class="fw-semibold mb-0 text-dark"><i class="fa-solid fa-clock text-primary me-2"></i>{{ donation.preparation_time|date:"M d, Y H:i" }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Safe Consumption Deadline</p>
+                            <p class="fw-bold mb-0 text-danger"><i class="fa-solid fa-hourglass-end me-2"></i>{{ donation.pickup_deadline|date:"M d, Y H:i" }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Selected Delivery Method</p>
+                            <p class="fw-semibold mb-0 text-dark"><i class="fa-solid fa-truck-fast text-success me-2"></i>{{ donation.get_delivery_method_display }}</p>
+                        </div>
+                        <div class="col-6">
+                            <p class="text-muted small mb-1">Available Pickup Time</p>
+                            <p class="fw-semibold mb-0 text-dark"><i class="fa-regular fa-calendar-check text-success me-2"></i>{% if donation.available_pickup_time %}{{ donation.available_pickup_time|date:"M d, Y H:i" }}{% else %}Immediate{% endif %}</p>
+                        </div>
+                        {% if donation.reservation and donation.reservation.ngo %}
+                        <div class="col-12 pt-2 border-top">
+                            <p class="text-muted small mb-1">Matched Food Recipient</p>
+                            <p class="fw-semibold mb-0 text-success"><i class="fa-solid fa-hands-holding-child me-2"></i>{{ donation.reservation.ngo.ngo_profile.organization_name|default:donation.reservation.ngo.username }}</p>
+                        </div>
+                        {% endif %}
+                        {% if donation.delivery %}
+                        <div class="col-12 pt-2 border-top">
+                            <p class="text-muted small mb-1">Delivery Progress</p>
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
+                                <span class="badge bg-primary rounded-pill px-3 py-1">{{ donation.delivery.get_status_display }}</span>
+                                {% if donation.delivery.volunteer %}
+                                    <span class="small text-muted">Volunteer: <strong>{{ donation.delivery.volunteer.username }}</strong></span>
+                                {% endif %}
+                                {% if donation.delivery.qr_verified_pickup %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill"><i class="fa-solid fa-qrcode me-1"></i>Pickup QR Verified</span>
+                                {% endif %}
+                                {% if donation.delivery.qr_verified_delivery %}
+                                    <span class="badge bg-success rounded-pill"><i class="fa-solid fa-check-double me-1"></i>Delivery QR Verified</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-2 text-dark">Description &amp; Handling Instructions</h5>
+                    <p class="text-muted mb-2">{{ donation.description|default:"No additional description provided." }}</p>
                     {% if donation.special_instructions %}
-                    <h5 class="fw-bold mt-4 mb-2">Special Instructions</h5>
-                    <p class="text-muted mb-0">{{ donation.special_instructions }}</p>
+                    <div class="p-3 bg-light rounded-3 border mt-2">
+                        <strong class="small text-dark d-block mb-1"><i class="fa-solid fa-circle-info text-primary me-1"></i>Special Instructions:</strong>
+                        <p class="text-muted small mb-0">{{ donation.special_instructions }}</p>
+                    </div>
                     {% endif %}
                 </div>
             </div>
             
-            <div class="card border-0 shadow-sm rounded-4 mb-4 text-center p-4">
-                <h5 class="fw-bold mb-1"><i class="fa-solid fa-qrcode text-primary me-2"></i>Pickup Verification QR</h5>
-                <p class="text-muted small mb-3">Scan this QR code during pickup to verify and transfer food.</p>
+            <div class="card border-0 shadow-sm rounded-4 mb-3 text-center p-4">
+                <h5 class="fw-bold mb-1 text-dark"><i class="fa-solid fa-qrcode text-primary me-2"></i>Handover Verification QR</h5>
+                <p class="text-muted small mb-3">Official QR token for physical pickup and delivery handover verification.</p>
                 <div class="bg-white p-2 d-inline-block rounded-3 border shadow-sm mx-auto mb-3">
-                    <img src="{% url 'serve_qr_code' donation.id %}" alt="QR Code" class="img-fluid rounded" style="width: 180px; height: 180px; object-fit: contain;" onerror="this.onerror=null; this.src='/donations/qr-code/{{ donation.id }}/';">
+                    <img src="{% url 'serve_qr_code' donation.id %}" alt="QR Code" class="img-fluid rounded" style="width: 160px; height: 160px; object-fit: contain;" onerror="this.onerror=null; this.src='/donations/qr-code/{{ donation.id }}/';">
                 </div>
                 <div>
                     <a href="{% url 'serve_qr_code' donation.id %}" download="QR_{{ donation.food_name }}.png" class="btn btn-outline-primary btn-sm rounded-pill px-4">
@@ -80,30 +192,113 @@
                 </div>
             </div>
 
-            <!-- Reserve Action -->
-            <div class="d-grid gap-2">
-                {% if user.is_authenticated and user.role == 'NGO' %}
-                <form action="{% url 'reserve_donation' donation.id %}" method="post">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-gradient btn-lg w-100 rounded-pill shadow-sm">Reserve This Food</button>
-                </form>
-                {% elif not user.is_authenticated %}
-                <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-outline-primary btn-lg rounded-pill shadow-sm">Login to Reserve</a>
-                {% else %}
-                <button class="btn btn-secondary btn-lg rounded-pill shadow-sm" disabled>Only NGOs can reserve</button>
-                {% endif %}
+            <!-- Bottom "Accept It" Action (with Warning & Verification Modal) -->
+            <div class="card border-0 shadow-sm rounded-4 border-top border-4 border-success">
+                <div class="card-body p-4 d-grid gap-2">
+                    {% if user.is_authenticated and user.role == 'NGO' %}
+                        {% if donation.status == 'AVAILABLE' %}
+                            {% if not donation.is_food_safe %}
+                                <div class="alert alert-danger mb-0 rounded-3 small">
+                                    <i class="fa-solid fa-triangle-exclamation me-1"></i>This food donation has passed its safe consumption deadline and cannot be accepted.
+                                </div>
+                            {% elif is_verified %}
+                                <button type="button" class="btn btn-gradient btn-lg w-100 rounded-pill shadow fw-bold" data-bs-toggle="modal" data-bs-target="#acceptWarningModal">
+                                    <i class="fa-solid fa-circle-check me-2"></i>Accept It
+                                </button>
+                                <small class="text-muted text-center">You will be asked to review a verification warning before confirming acceptance.</small>
+                            {% else %}
+                                <button type="button" class="btn btn-secondary btn-lg rounded-pill" disabled>
+                                    <i class="fa-solid fa-lock me-2"></i>Admin Verification Required to Accept
+                                </button>
+                                <small class="text-warning text-center">Your Food Recipient organisation is currently awaiting Admin approval.</small>
+                            {% endif %}
+                        {% else %}
+                            <div class="alert alert-info mb-0 rounded-3 text-center small">
+                                <i class="fa-solid fa-circle-info me-1"></i>This donation is currently <strong>{{ donation.get_status_display }}</strong>.
+                            </div>
+                        {% endif %}
+                    {% elif not user.is_authenticated %}
+                        <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-outline-primary btn-lg rounded-pill shadow-sm">Login as Food Recipient to Accept</a>
+                    {% else %}
+                        <button class="btn btn-secondary btn-lg rounded-pill shadow-sm" disabled>Only Verified Food Recipients can accept donations</button>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Accept Donation Warning & Verification Modal -->
+{% if user.is_authenticated and user.role == 'NGO' and donation.status == 'AVAILABLE' and is_verified and donation.is_food_safe %}
+<div class="modal fade" id="acceptWarningModal" tabindex="-1" aria-labelledby="acceptWarningModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
+            <div class="modal-header bg-warning bg-opacity-25 border-bottom">
+                <h5 class="modal-title fw-bold text-dark" id="acceptWarningModalLabel">
+                    <i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Warning: Verify Before Accepting Donation
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'reserve_donation' donation.id %}" method="post" id="verifyAcceptForm">
+                {% csrf_token %}
+                <input type="hidden" name="confirm_accept" value="1">
+                {% if donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+                    <input type="hidden" name="transport_mode" value="DONOR_DELIVERY">
+                {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+                    <input type="hidden" name="transport_mode" value="SELF_PICKUP">
+                {% else %}
+                    <input type="hidden" name="transport_mode" value="VOLUNTEER">
+                {% endif %}
+
+                <div class="modal-body p-4 text-start">
+                    <div class="alert alert-warning border-warning rounded-3 small mb-3">
+                        <strong><i class="fa-solid fa-shield-halved me-1"></i>Important Commitment &amp; Food Safety Warning:</strong>
+                        <ul class="mb-0 mt-1 ps-3">
+                            <li>Accepting reserves <strong>{{ donation.food_name }} ({{ donation.quantity }})</strong> exclusively for <strong>{{ ngo_profile.organization_name|default:user.username }}</strong> and removes it from other Food Recipients.</li>
+                            <li>Food must be distributed safely before <strong>{{ donation.pickup_deadline|date:"M d, Y H:i" }}</strong> under <strong>{{ donation.storage_type }}</strong> storage.</li>
+                            <li>Donor <strong>{{ donor_profile.organization_name|default:donation.donor.username }}</strong> ({{ donation.pickup_location }}) and Admin will be notified immediately.</li>
+                        </ul>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 border small mb-3">
+                        <div class="mb-1"><strong>Delivery Method:</strong> {{ donation.get_delivery_method_display }}</div>
+                        {% if distance_km %}
+                        <div class="mb-1"><strong>Distance:</strong> {{ distance_km }} km (~{{ est_travel_mins }} mins travel)</div>
+                        {% endif %}
+                        <div><strong>Donor Contact:</strong> {{ donation.donor.phone_number|default:donation.donor.email }}</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Receiving / Collection Notes (Optional)</label>
+                        <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="Any storage or arrival instructions for the Donor or Volunteer..."></textarea>
+                    </div>
+
+                    <div class="form-check p-3 bg-success bg-opacity-10 rounded-3 border border-success border-opacity-25">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" id="verifyAcceptCheck" required>
+                        <label class="form-check-label small fw-semibold text-dark" for="verifyAcceptCheck">
+                            I verify these details and confirm our organisation will accept and safely distribute this food before the deadline.
+                        </label>
+                    </div>
+                </div>
+                <div class="modal-footer border-top">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" id="confirmAcceptSubmitBtn" class="btn btn-gradient rounded-pill px-4 fw-bold shadow-sm">
+                        <i class="fa-solid fa-circle-check me-1"></i>Verify &amp; Accept Donation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const query = "{{ donation.pickup_location|escapejs }}";
-        const donorLat = {{ donation.donor.latitude|default:'13.0280' }};
-        const donorLng = {{ donation.donor.longitude|default:'80.0163' }};
+        const donorLat = {{ donation.get_latitude|default:'13.0280' }};
+        const donorLng = {{ donation.get_longitude|default:'80.0163' }};
 
         const map = L.map('detailsLocationMap', { zoomControl: true }).setView([donorLat, donorLng], 14);
         const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {

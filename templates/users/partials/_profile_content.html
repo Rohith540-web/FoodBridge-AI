@@ -1,0 +1,291 @@
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2" data-aos="fade-down">
+    <div>
+        <h3 class="fw-bold mb-0"><i class="fa-solid fa-id-card text-primary me-2"></i>My Profile &amp; Account Details</h3>
+        <p class="text-muted small mb-0">View and keep your contact, organisation, and GPS location details up to date.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        {% if user.is_superuser or user.is_staff or user.role == 'ADMIN' %}
+            <span class="badge bg-primary rounded-pill px-3 py-2"><i class="fa-solid fa-shield-halved me-1"></i>System Administrator</span>
+        {% elif user.role == 'DONOR' %}
+            <span class="badge bg-primary rounded-pill px-3 py-2"><i class="fa-solid fa-hand-holding-heart me-1"></i>{{ donor_profile.donor_type|default:"Donor" }}</span>
+            {% if donor_profile.is_verified %}
+                <span class="badge bg-success rounded-pill px-3 py-2"><i class="fa-solid fa-circle-check me-1"></i>Verified Donor</span>
+            {% else %}
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-2"><i class="fa-solid fa-clock me-1"></i>Verification Pending</span>
+            {% endif %}
+        {% elif user.role == 'NGO' %}
+            <span class="badge bg-success rounded-pill px-3 py-2"><i class="fa-solid fa-hands-holding-child me-1"></i>{{ ngo_profile.get_recipient_type_display|default:"Food Recipient" }}</span>
+            {% if ngo_profile.is_verified %}
+                <span class="badge bg-success bg-opacity-75 rounded-pill px-3 py-2"><i class="fa-solid fa-certificate me-1"></i>Admin Verified</span>
+            {% else %}
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-2"><i class="fa-solid fa-clock me-1"></i>Verification Pending</span>
+            {% endif %}
+        {% elif user.role == 'VOLUNTEER' %}
+            <span class="badge bg-warning text-dark rounded-pill px-3 py-2"><i class="fa-solid fa-motorcycle me-1"></i>Verified Volunteer</span>
+            {% if volunteer_profile.is_available %}
+                <span class="badge bg-success rounded-pill px-3 py-2"><i class="fa-solid fa-circle me-1"></i>Online &amp; Ready</span>
+            {% else %}
+                <span class="badge bg-secondary rounded-pill px-3 py-2"><i class="fa-solid fa-circle me-1"></i>Offline</span>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Left Column: Identity Summary & Stats -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
+            <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));">
+                <div class="bg-white bg-opacity-25 rounded-circle d-inline-flex align-items-center justify-content-center mb-2 shadow" style="width: 72px; height: 72px;">
+                    {% if user.is_superuser or user.is_staff %}
+                        <i class="fa-solid fa-shield-halved fs-2"></i>
+                    {% elif user.role == 'DONOR' %}
+                        <i class="fa-solid fa-hand-holding-heart fs-2"></i>
+                    {% elif user.role == 'NGO' %}
+                        <i class="fa-solid fa-hands-holding-child fs-2"></i>
+                    {% else %}
+                        <i class="fa-solid fa-motorcycle fs-2"></i>
+                    {% endif %}
+                </div>
+                <h5 class="fw-bold mb-0">{{ user.get_full_name|default:user.username }}</h5>
+                <small class="text-white-50">@{{ user.username }}</small>
+            </div>
+            <div class="card-body p-3">
+                <div class="small mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted"><i class="fa-solid fa-envelope me-2 text-primary"></i>Email</span>
+                    <span class="fw-semibold text-dark text-truncate ms-2" style="max-width: 190px;">{{ user.email }}</span>
+                </div>
+                <div class="small mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted"><i class="fa-solid fa-phone me-2 text-success"></i>Phone</span>
+                    <span class="fw-semibold text-dark">{{ user.phone_number|default:"Not provided" }}</span>
+                </div>
+                <div class="small mb-2 d-flex justify-content-between border-bottom pb-2">
+                    <span class="text-muted"><i class="fa-regular fa-calendar me-2 text-warning"></i>Member Since</span>
+                    <span class="fw-semibold text-dark">{{ user.date_joined|date:"M d, Y" }}</span>
+                </div>
+                <div class="small d-flex justify-content-between">
+                    <span class="text-muted"><i class="fa-solid fa-location-crosshairs me-2 text-danger"></i>GPS Coords</span>
+                    <span class="font-monospace text-dark">
+                        {% if user.latitude and user.longitude %}
+                            {{ user.latitude|floatformat:4 }}, {{ user.longitude|floatformat:4 }}
+                        {% else %}
+                            Not Set
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Role Performance & Impact Summary -->
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-3">
+                <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-chart-simple text-success me-2"></i>Account Activity Summary</h6>
+                <div class="row g-2 text-center">
+                    {% if user.is_superuser or user.is_staff or user.role == 'ADMIN' %}
+                        <div class="col-6"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Total Users</small><strong class="fs-5 text-primary">{{ stats.total_users }}</strong></div></div>
+                        <div class="col-6"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Donations</small><strong class="fs-5 text-success">{{ stats.total_donations }}</strong></div></div>
+                        <div class="col-6"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Live Deliveries</small><strong class="fs-5 text-warning">{{ stats.active_deliveries }}</strong></div></div>
+                        <div class="col-6"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Rescued</small><strong class="fs-5 text-dark">{{ stats.completed_rescues }}</strong></div></div>
+                    {% elif user.role == 'DONOR' %}
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Total</small><strong class="fs-5 text-primary">{{ stats.total_donations }}</strong></div></div>
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Available</small><strong class="fs-5 text-warning">{{ stats.available_donations }}</strong></div></div>
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Delivered</small><strong class="fs-5 text-success">{{ stats.completed_donations }}</strong></div></div>
+                    {% elif user.role == 'NGO' %}
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Requests</small><strong class="fs-5 text-primary">{{ stats.total_reservations }}</strong></div></div>
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Rescued</small><strong class="fs-5 text-success">{{ stats.completed_rescues }}</strong></div></div>
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">People</small><strong class="fs-5 text-dark">{{ ngo_profile.num_beneficiaries }}</strong></div></div>
+                    {% elif user.role == 'VOLUNTEER' %}
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Completed</small><strong class="fs-5 text-success">{{ stats.completed_deliveries }}</strong></div></div>
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Points</small><strong class="fs-5 text-primary">{{ stats.reward_points }}</strong></div></div>
+                        <div class="col-4"><div class="p-2 bg-light rounded-3"><small class="text-muted d-block">Trust</small><strong class="fs-5 text-dark">{{ volunteer_profile.trust_score }}%</strong></div></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Editable Complete Profile Form -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <form method="post" id="profileForm">
+                    {% csrf_token %}
+
+                    <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-user-pen me-2"></i>Personal &amp; Contact Information</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">First Name</label>
+                            <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Last Name</label>
+                            <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Email Address</label>
+                            <input type="email" class="form-control" value="{{ user.email }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Phone Number</label>
+                            <input type="text" name="phone_number" class="form-control" value="{{ user.phone_number|default:'' }}" placeholder="+91 9876543210">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Address</label>
+                            <div class="input-group">
+                                <input type="text" name="address" class="form-control" value="{{ user.address|default:'' }}" placeholder="Enter street, area, city">
+                                <button type="button" class="btn btn-outline-primary" onclick="detectProfileGPS()">
+                                    <i class="fa-solid fa-location-crosshairs me-1"></i>Detect GPS
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Latitude</label>
+                            <input type="text" name="latitude" id="profileLat" class="form-control font-monospace" value="{{ user.latitude|default:'' }}" placeholder="e.g. 13.0827">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Longitude</label>
+                            <input type="text" name="longitude" id="profileLng" class="form-control font-monospace" value="{{ user.longitude|default:'' }}" placeholder="e.g. 80.2707">
+                        </div>
+                    </div>
+
+                    {% if donor_profile %}
+                    <hr class="my-3">
+                    <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-store me-2"></i>Donor Organisation Details</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Organisation / Kitchen Name</label>
+                            <input type="text" name="organization_name" class="form-control" value="{{ donor_profile.organization_name|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Donor Category</label>
+                            <select name="donor_type" class="form-select">
+                                {% for val, label in donor_types %}
+                                <option value="{{ val }}" {% if donor_profile.donor_type == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Food Safety License (FSSAI)</label>
+                            <input type="text" name="food_safety_license" class="form-control" value="{{ donor_profile.food_safety_license|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Additional Contact Details</label>
+                            <input type="text" name="contact_details" class="form-control" value="{{ donor_profile.contact_details|default:'' }}">
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if ngo_profile %}
+                    <hr class="my-3">
+                    <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-hands-holding-child me-2"></i>Food Recipient Organisation Details</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Organisation Name</label>
+                            <input type="text" name="organization_name" class="form-control" value="{{ ngo_profile.organization_name }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Recipient Category</label>
+                            <select name="recipient_type" class="form-select">
+                                {% for val, label in recipient_types %}
+                                <option value="{{ val }}" {% if ngo_profile.recipient_type == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Registration Number</label>
+                            <input type="text" name="registration_number" class="form-control" value="{{ ngo_profile.registration_number }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Contact Person</label>
+                            <input type="text" name="contact_person" class="form-control" value="{{ ngo_profile.contact_person|default:'' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Beneficiaries Served</label>
+                            <input type="number" name="num_beneficiaries" class="form-control" min="0" value="{{ ngo_profile.num_beneficiaries }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Storage Capacity</label>
+                            <input type="text" name="storage_capacity" class="form-control" value="{{ ngo_profile.storage_capacity }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Daily Prep Capacity</label>
+                            <input type="text" name="daily_prep_capacity" class="form-control" value="{{ ngo_profile.daily_prep_capacity }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Service Area</label>
+                            <input type="text" name="service_area" class="form-control" value="{{ ngo_profile.service_area|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Food Preferences</label>
+                            <input type="text" name="food_requirements" class="form-control" value="{{ ngo_profile.food_requirements }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Organisation Description</label>
+                            <textarea name="organization_description" class="form-control" rows="2">{{ ngo_profile.organization_description|default:'' }}</textarea>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if volunteer_profile %}
+                    <hr class="my-3">
+                    <h6 class="fw-bold text-warning mb-3"><i class="fa-solid fa-motorcycle me-2"></i>Volunteer Transport &amp; Availability</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Vehicle Type</label>
+                            <input type="text" name="vehicle_type" class="form-control" value="{{ volunteer_profile.vehicle_type|default:'Bike' }}" placeholder="Bike / Scooter / Car / Van">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Vehicle Details &amp; Plate</label>
+                            <input type="text" name="vehicle_details" class="form-control" value="{{ volunteer_profile.vehicle_details|default:'' }}" placeholder="e.g. Honda Activa TN-01...">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Carrying Capacity</label>
+                            <input type="text" name="vehicle_capacity" class="form-control" value="{{ volunteer_profile.vehicle_capacity }}" placeholder="e.g. 50 kg">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Emergency Contact</label>
+                            <input type="text" name="emergency_contact" class="form-control" value="{{ volunteer_profile.emergency_contact|default:'' }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Availability Schedule</label>
+                            <input type="text" name="availability" class="form-control" value="{{ volunteer_profile.availability|default:'' }}" placeholder="e.g. Mon-Sun 9AM-8PM">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="is_available" id="isAvailableSwitch" {% if volunteer_profile.is_available %}checked{% endif %}>
+                                <label class="form-check-label fw-semibold" for="isAvailableSwitch">Online &amp; Available to Accept Priority Delivery Tasks</label>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-end gap-2 pt-2">
+                        <a href="{% url 'dashboard_home' %}" class="btn btn-light rounded-pill px-4">Back to Dashboard</a>
+                        <button type="submit" class="btn btn-gradient rounded-pill px-4 fw-semibold shadow-sm">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>Save Profile Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function detectProfileGPS() {
+    if (!navigator.geolocation) {
+        alert('Geolocation is not supported by your browser.');
+        return;
+    }
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            document.getElementById('profileLat').value = pos.coords.latitude.toFixed(6);
+            document.getElementById('profileLng').value = pos.coords.longitude.toFixed(6);
+        },
+        function() {
+            alert('Unable to detect GPS coordinates. Please allow location access.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+    );
+}
+</script>

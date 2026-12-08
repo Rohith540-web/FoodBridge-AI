@@ -1,38 +1,95 @@
+import uuid
 from django.db import models
 from django.conf import settings
+from django.utils import timezone
+
 
 class Donation(models.Model):
     STATUS_CHOICES = (
         ('DRAFT', 'Draft'),
+        ('PENDING_APPROVAL', 'Pending Approval'),
+        ('APPROVED', 'Approved'),
         ('AVAILABLE', 'Available'),
+        ('MATCHED', 'Matched'),
         ('RESERVED', 'Reserved'),
+        ('ASSIGNED', 'Assigned'),
+        ('PICKUP_STARTED', 'Pickup Started'),
+        ('FOOD_COLLECTED', 'Food Collected'),
         ('PICKED_UP', 'Picked Up'),
+        ('OUT_FOR_DELIVERY', 'Out for Delivery'),
+        ('IN_TRANSIT', 'In Transit'),
         ('DELIVERED', 'Delivered'),
+        ('COLLECTED', 'Collected'),
+        ('CANCELLED', 'Cancelled'),
+        ('REJECTED', 'Rejected'),
+        ('FAILED', 'Failed'),
         ('EXPIRED', 'Expired'),
     )
 
+    DELIVERY_METHOD_CHOICES = (
+        ('VOLUNTEER_DELIVERY', 'Volunteer Delivery'),
+        ('DONOR_SELF_TRANSPORT', 'Donor Self-Transport'),
+        ('RECIPIENT_SELF_COLLECTION', 'Recipient Self-Collection'),
+    )
+
+    FOOD_CONDITION_CHOICES = (
+        ('Freshly Cooked / Hot', 'Freshly Cooked / Hot'),
+        ('Chilled / Refrigerated', 'Chilled / Refrigerated'),
+        ('Frozen', 'Frozen'),
+        ('Packaged / Ambient', 'Packaged / Ambient'),
+        ('Fresh Produce', 'Fresh Produce'),
+    )
+
     donor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='donations')
+    donation_code = models.CharField(max_length=32, unique=True, blank=True, null=True)
     food_name = models.CharField(max_length=255)
     category = models.CharField(max_length=100)
-    quantity = models.CharField(max_length=100) # e.g., '5 kg', '20 meals'
+    quantity = models.CharField(max_length=100)  # e.g., '5 kg', '20 meals'
+    food_condition = models.CharField(max_length=50, default='Freshly Cooked / Hot')
     preparation_time = models.DateTimeField()
     pickup_deadline = models.DateTimeField()
+    available_pickup_time = models.DateTimeField(null=True, blank=True)
     pickup_location = models.TextField()
     storage_type = models.CharField(max_length=255)
+    delivery_method = models.CharField(
+        max_length=35, choices=DELIVERY_METHOD_CHOICES, default='VOLUNTEER_DELIVERY'
+    )
     special_instructions = models.TextField(blank=True, null=True)
     description = models.TextField(blank=True)
     image = models.ImageField(upload_to='donations/', blank=True, null=True)
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='AVAILABLE')
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default='AVAILABLE')
     created_at = models.DateTimeField(auto_now_add=True)
-    
+    updated_at = models.DateTimeField(auto_now=True)
+
     # AI Predictions
     freshness_score = models.FloatField(null=True, blank=True)
     demand_score = models.FloatField(null=True, blank=True)
     priority_score = models.FloatField(null=True, blank=True)
-    
+
     qr_code = models.ImageField(upload_to='qr_codes/', blank=True, null=True)
     latitude = models.FloatField(blank=True, null=True)
     longitude = models.FloatField(blank=True, null=True)
+
+    def save(self, *args, **kwargs):
+        if not self.donation_code:
+            year = timezone.now().strftime('%Y')
+            short_uid = uuid.uuid4().hex[:6].upper()
+            self.donation_code = f"FD-{year}-{short_uid}"
+        super().save(*args, **kwargs)
+
+    @property
+    def is_food_safe(self):
+        if not self.pickup_deadline:
+            return False
+        return self.pickup_deadline > timezone.now()
+
+    @property
+    def is_editable(self):
+        return self.status in ('DRAFT', 'PENDING_APPROVAL', 'AVAILABLE', 'APPROVED')
+
+    @property
+    def is_cancellable(self):
+        return self.status not in ('DELIVERED', 'COLLECTED', 'CANCELLED', 'REJECTED', 'PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY')
 
     @property
     def get_latitude(self):

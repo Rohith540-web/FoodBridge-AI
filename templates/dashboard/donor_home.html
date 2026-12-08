@@ -8,9 +8,14 @@
         <h2 class="fw-bold mb-1">Donor Dashboard</h2>
         <p class="text-muted small mb-0">Welcome back, {{ user.username }}. Monitor your surplus food rescues and live deliveries.</p>
     </div>
-    <a href="{% url 'create_donation' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm">
-        <i class="fa-solid fa-plus me-2"></i>Donate Food
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{% url 'donation_history' %}" class="btn btn-outline-primary rounded-pill px-4 shadow-sm">
+            <i class="fa-solid fa-list-ul me-2"></i>My Donations
+        </a>
+        <a href="{% url 'create_donation' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm">
+            + Add Food Donation
+        </a>
+    </div>
 </div>
 
 <!-- Dashboard Cards -->

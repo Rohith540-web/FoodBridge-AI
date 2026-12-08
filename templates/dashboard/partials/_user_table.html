@@ -111,6 +111,7 @@
                             {% if not u.ngo_profile.is_verified %}
                             <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
                                 {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
                                 <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Organisation">
                                     <i class="fa-solid fa-certificate me-1"></i>Verify
                                 </button>
@@ -118,6 +119,7 @@
                             {% else %}
                             <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
                                 {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
                                     <i class="fa-solid fa-xmark me-1"></i>Unverify
                                 </button>
@@ -128,6 +130,7 @@
                         {% if not u.is_active %}
                         <form action="{% url 'admin_user_action' u.id 'approve' %}" method="post" class="d-inline">
                             {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
                             <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" title="Approve & Activate Account">
                                 <i class="fa-solid fa-check me-1"></i>Approve
                             </button>
@@ -135,6 +138,7 @@
                         {% else %}
                         <form action="{% url 'admin_user_action' u.id 'suspend' %}" method="post" class="d-inline">
                             {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
                             <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3" title="Suspend User Access">
                                 <i class="fa-solid fa-ban me-1"></i>Suspend
                             </button>
@@ -142,6 +146,7 @@
                         {% endif %}
                         <form action="{% url 'admin_user_action' u.id 'delete' %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete user {{ u.username }}?')">
                             {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete User">
                                 <i class="fa-solid fa-trash"></i>
                             </button>

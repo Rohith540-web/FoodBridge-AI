@@ -66,13 +66,26 @@
                     <i class="fa-solid fa-users-gear"></i> Manage Users
                 </a>
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}" href="{% url 'admin_deliveries' %}">
-                    <i class="fa-solid fa-route"></i> Live Deliveries
+                    <i class="fa-solid fa-route"></i> Delivery Management
+                </a>
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_priority_monitor' %}active{% endif %}" href="{% url 'admin_priority_monitor' %}">
+                    <i class="fa-solid fa-ranking-star text-warning"></i> Priority Monitoring
+                </a>
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_reward_management' %}active{% endif %}" href="{% url 'admin_reward_management' %}">
+                    <i class="fa-solid fa-trophy text-success"></i> Reward Management
                 </a>
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_analytics' %}active{% endif %}" href="{% url 'admin_analytics' %}">
                     <i class="fa-solid fa-brain"></i> AI Analytics
                 </a>
                 <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_recovery_monitor' %}active{% endif %}" href="{% url 'admin_recovery_monitor' %}">
                     <i class="fa-solid fa-heart-pulse text-danger"></i> Recovery Monitor
+                </a>
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                    <i class="fa-solid fa-bell text-warning"></i> Notifications
+                    {% if unread_notifications_count %}<span class="badge bg-danger rounded-pill ms-auto">{{ unread_notifications_count }}</span>{% endif %}
+                </a>
+                <a class="sidebar-link {% if request.resolver_match.url_name == 'user_profile' %}active{% endif %}" href="{% url 'user_profile' %}">
+                    <i class="fa-solid fa-user-gear"></i> Profile
                 </a>
                 <form action="{% url 'logout' %}" method="post" class="mt-4">
                     {% csrf_token %}
@@ -84,8 +97,8 @@
         </div>
         
         <!-- Main Content -->
-        <div class="col-md-10 bg-light pb-5" style="min-height: calc(100vh - 76px);">
-            <div class="p-4 p-md-5">
+        <div class="col-md-10 bg-light pb-4" style="min-height: calc(100vh - 76px);">
+            <div class="p-3 p-md-4">
                 {% if messages %}
                     {% for message in messages %}
                     <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">

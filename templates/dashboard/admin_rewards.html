@@ -1,0 +1,141 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Reward Management - FoodBridge AI{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-trophy text-success me-2"></i>Reward Management &amp; Audit</h2>
+        <p class="text-muted small mb-0">Monitor verified volunteer reward payouts, points issued, and blocked duplicate or suspicious reward attempts.</p>
+    </div>
+</div>
+
+<!-- Key Reward Metrics -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-success">
+            <div class="card-body p-4">
+                <p class="text-muted small fw-semibold text-uppercase mb-1">Total Reward Points Issued</p>
+                <h2 class="fw-bold text-success mb-0">{{ total_points_issued }} pts</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-primary">
+            <div class="card-body p-4">
+                <p class="text-muted small fw-semibold text-uppercase mb-1">QR-Verified Completed Deliveries</p>
+                <h2 class="fw-bold text-primary mb-0">{{ verified_deliveries_count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-danger">
+            <div class="card-body p-4">
+                <p class="text-muted small fw-semibold text-uppercase mb-1">Duplicate / Suspicious Attempts Blocked</p>
+                <h2 class="fw-bold text-danger mb-0">{{ suspicious_logs.count }}</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reward Transactions Table -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-bottom p-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-coins text-warning me-2"></i>Volunteer Reward Transactions</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Volunteer</th>
+                        <th class="py-3">Delivery / Donation</th>
+                        <th class="py-3">Urgency Tier</th>
+                        <th class="py-3">Points Breakdown</th>
+                        <th class="py-3">Status</th>
+                        <th class="pe-4 py-3 text-end">Admin Review</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3 fw-bold">{{ tx.volunteer.username }}</td>
+                        <td class="py-3">
+                            <div class="fw-semibold">{{ tx.delivery.donation.food_name }}</div>
+                            <small class="text-muted font-monospace">{{ tx.delivery.donation.donation_code|default:tx.delivery.donation.id }} • QR Verified</small>
+                        </td>
+                        <td class="py-3">
+                            <span class="badge {% if tx.urgency_tier == 'CRITICAL' %}bg-danger{% elif tx.urgency_tier == 'HIGH' %}bg-warning text-dark{% else %}bg-primary{% endif %} rounded-pill">{{ tx.urgency_tier }}</span>
+                        </td>
+                        <td class="py-3 small">
+                            <strong>+{{ tx.total_points }} pts</strong> ({{ tx.base_points }} base + {{ tx.on_time_bonus }} on-time)
+                        </td>
+                        <td class="py-3">
+                            <span class="badge {% if tx.status == 'CREDITED' %}bg-success{% else %}bg-danger{% endif %} rounded-pill">{{ tx.get_status_display }}</span>
+                        </td>
+                        <td class="pe-4 py-3 text-end">
+                            {% if tx.status == 'CREDITED' %}
+                            <form action="{% url 'admin_reward_action' tx.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action_type" value="revoke">
+                                <input type="hidden" name="reason" value="Flagged during admin audit">
+                                <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-3 py-1" style="font-size:0.75rem;">Revoke</button>
+                            </form>
+                            {% else %}
+                            <form action="{% url 'admin_reward_action' tx.id %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action_type" value="restore">
+                                <input type="hidden" name="reason" value="Verified and restored by admin">
+                                <button type="submit" class="btn btn-xs btn-outline-success rounded-pill px-3 py-1" style="font-size:0.75rem;">Restore</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center py-4 text-muted">No volunteer reward transactions recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Audit & Suspicious / Duplicate Attempt Log -->
+<div class="card border-0 shadow-sm rounded-4">
+    <div class="card-header bg-white border-bottom p-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-shield-halved text-danger me-2"></i>Reward Security &amp; Duplicate Attempt Audit Log</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Timestamp</th>
+                        <th class="py-3">Event Type</th>
+                        <th class="py-3">Volunteer</th>
+                        <th class="py-3">Points</th>
+                        <th class="pe-4 py-3">Audit Detail</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in all_audit_logs %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3 small text-muted">{{ log.created_at|date:"M d, Y H:i:s" }}</td>
+                        <td class="py-3">
+                            <span class="badge {% if log.event_type == 'CREDITED' %}bg-success{% elif log.event_type == 'ADMIN_ADJUSTMENT' %}bg-warning text-dark{% else %}bg-danger{% endif %} rounded-pill">
+                                {{ log.get_event_type_display }}
+                            </span>
+                        </td>
+                        <td class="py-3 small fw-semibold">{{ log.volunteer.username|default:"System" }}</td>
+                        <td class="py-3 small">{{ log.points_involved }}</td>
+                        <td class="pe-4 py-3 small text-muted">{{ log.detail }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-4 text-muted">No reward audit events logged yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

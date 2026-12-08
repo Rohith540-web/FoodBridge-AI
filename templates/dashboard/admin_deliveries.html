@@ -57,18 +57,129 @@
 {% endblock %}
 
 {% block admin_content %}
-<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
     <div>
-        <h2 class="fw-bold mb-1">Live Rescue Tracking Radar</h2>
-        <p class="text-muted small mb-0">Real-time GPS tracking of active volunteer deliveries, donor pickups, and Food Recipient drop-off centers</p>
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-truck-ramp-box text-success me-2"></i>Delivery Management &amp; Live Radar</h2>
+        <p class="text-muted small mb-0">Manage all delivery methods, donation approvals, QR verification status, and live GPS tracking</p>
     </div>
     <div class="d-flex gap-2 align-items-center">
+        <a href="{% url 'admin_priority_monitor' %}" class="btn btn-outline-warning btn-sm rounded-pill px-3">
+            <i class="fa-solid fa-ranking-star me-1"></i>Priority Monitor
+        </a>
         <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-2 fw-semibold">
             <i class="fa-solid fa-satellite-dish me-1"></i> Live Radar Active
         </span>
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="location.reload()">
             <i class="fa-solid fa-arrows-rotate me-1"></i> Refresh
         </button>
+    </div>
+</div>
+
+<!-- Delivery Management Table & Tabs -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4" data-aos="fade-up" id="delivery-management">
+    <div class="card-header bg-white border-bottom p-3">
+        <div class="d-flex flex-wrap gap-2">
+            <a href="?tab=all#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %}">All Deliveries</a>
+            <a href="?tab=donor_self#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'donor_self' %}btn-success{% else %}btn-outline-success{% endif %}">Donor Self-Transport</a>
+            <a href="?tab=volunteer#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'volunteer' %}btn-primary{% else %}btn-outline-primary{% endif %}">Volunteer Delivery</a>
+            <a href="?tab=self_collect#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'self_collect' %}btn-info text-white{% else %}btn-outline-info{% endif %}">Recipient Self-Collection</a>
+            <a href="?tab=pending#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'pending' %}btn-warning text-dark{% else %}btn-outline-warning{% endif %}">Pending</a>
+            <a href="?tab=in_progress#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'in_progress' %}btn-primary{% else %}btn-outline-primary{% endif %}">In Progress</a>
+            <a href="?tab=completed#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'completed' %}btn-success{% else %}btn-outline-success{% endif %}">Completed</a>
+            <a href="?tab=failed#delivery-management" class="btn btn-sm rounded-pill {% if active_tab == 'failed' %}btn-danger{% else %}btn-outline-danger{% endif %}">Failed or Cancelled</a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-light text-muted small text-uppercase">
+                <tr>
+                    <th class="ps-4 py-3">Donation ID &amp; Food</th>
+                    <th class="py-3">Donor</th>
+                    <th class="py-3">Food Recipient</th>
+                    <th class="py-3">Delivery Method</th>
+                    <th class="py-3">Volunteer</th>
+                    <th class="py-3">Priority</th>
+                    <th class="py-3">Status</th>
+                    <th class="py-3">QR Status</th>
+                    <th class="pe-4 py-3 text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in managed_donations %}
+                <tr class="border-bottom">
+                    <td class="ps-4 py-3">
+                        <span class="badge bg-dark bg-opacity-75 font-monospace mb-1" style="font-size: 0.68rem;">{{ d.donation_code|default:d.id }}</span>
+                        <div class="fw-bold text-dark">{{ d.food_name }}</div>
+                        <small class="text-muted">{{ d.quantity }}</small>
+                    </td>
+                    <td class="py-3 small fw-semibold">{{ d.donor.username }}</td>
+                    <td class="py-3 small">
+                        {% if d.reservation and d.reservation.ngo %}
+                            <span class="fw-semibold text-primary">{{ d.reservation.ngo.ngo_profile.organization_name|default:d.reservation.ngo.username }}</span>
+                        {% else %}
+                            <span class="text-muted fst-italic">Unmatched</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3 small">
+                        <span class="badge bg-light text-dark border rounded-pill">{{ d.get_delivery_method_display }}</span>
+                    </td>
+                    <td class="py-3 small">
+                        {% if d.delivery and d.delivery.volunteer %}
+                            <span class="fw-semibold">{{ d.delivery.volunteer.username }}</span>
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="py-3">
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill">{{ d.priority_score|default:0|floatformat:0 }}</span>
+                    </td>
+                    <td class="py-3">
+                        <span class="badge {% if d.status == 'DELIVERED' or d.status == 'COLLECTED' %}bg-success{% elif d.status in 'CANCELLED,REJECTED,FAILED,EXPIRED' %}bg-danger{% elif d.status == 'PENDING_APPROVAL' %}bg-secondary{% elif d.status in 'PICKED_UP,IN_TRANSIT,OUT_FOR_DELIVERY,FOOD_COLLECTED' %}bg-primary{% else %}bg-warning text-dark{% endif %} rounded-pill px-2">
+                            {{ d.get_status_display }}
+                        </span>
+                    </td>
+                    <td class="py-3 small">
+                        {% if d.delivery and d.delivery.qr_verified_delivery %}
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill"><i class="fa-solid fa-check me-1"></i>Handover Verified</span>
+                        {% elif d.delivery and d.delivery.qr_verified_pickup %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill"><i class="fa-solid fa-qrcode me-1"></i>Pickup Verified</span>
+                        {% elif d.status == 'DELIVERED' or d.status == 'COLLECTED' %}
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill">Verified</span>
+                        {% else %}
+                            <span class="text-muted">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="pe-4 py-3 text-end">
+                        <div class="d-flex justify-content-end flex-wrap gap-1">
+                            <a href="{% url 'food_details' d.id %}" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.72rem;">View Details</a>
+                            {% if d.status == 'PENDING_APPROVAL' or d.status == 'DRAFT' %}
+                            <form action="{% url 'admin_donation_action' d.id 'approve' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-xs btn-success rounded-pill px-2 py-1" style="font-size: 0.72rem;">Approve Donation</button>
+                            </form>
+                            {% endif %}
+                            {% if d.status == 'PENDING_APPROVAL' or d.status == 'AVAILABLE' %}
+                            <form action="{% url 'admin_donation_action' d.id 'reject' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-1" style="font-size: 0.72rem;">Reject Donation</button>
+                            </form>
+                            {% endif %}
+                            {% if d.delivery and d.delivery.volunteer and d.delivery.status in 'ASSIGNED,IN_TRANSIT,OUT_FOR_DELIVERY,PICKUP_STARTED' %}
+                            <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1" style="font-size: 0.72rem;" onclick="focusDeliveryRoute({{ d.delivery.id }})">View Delivery</button>
+                            {% endif %}
+                            {% if d.delivery and d.delivery.status in 'DELIVERY_AT_RISK,ADMIN_INTERVENTION_REQUIRED,FAILED' or d.delivery.issue_type %}
+                            <a href="{% url 'admin_recovery_monitor' %}" class="btn btn-xs btn-danger rounded-pill px-2 py-1" style="font-size: 0.72rem;">Resolve Issue</a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center py-4 text-muted">No donations match this filter tab.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 

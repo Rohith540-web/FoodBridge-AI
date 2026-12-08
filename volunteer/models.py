@@ -7,7 +7,11 @@ class Delivery(models.Model):
     STATUS_CHOICES = (
         ('PENDING_ASSIGNMENT', 'Pending Assignment'),
         ('ASSIGNED', 'Assigned'),
+        ('ACCEPTED', 'Accepted'),
         ('AWAITING_ACCEPTANCE', 'Awaiting Acceptance'),
+        ('PICKUP_STARTED', 'Pickup Started'),
+        ('FOOD_COLLECTED', 'Food Collected'),
+        ('OUT_FOR_DELIVERY', 'Out for Delivery'),
         ('VOLUNTEER_UNAVAILABLE', 'Volunteer Unavailable'),
         ('DELIVERY_AT_RISK', 'Delivery At Risk'),
         ('REASSIGNMENT_IN_PROGRESS', 'Reassignment In Progress'),
@@ -17,7 +21,10 @@ class Delivery(models.Model):
         ('PICKED_UP', 'Picked Up'),
         ('IN_TRANSIT', 'In Transit'),
         ('DELIVERED', 'Delivered'),
+        ('COLLECTED', 'Collected'),
         ('ADMIN_INTERVENTION_REQUIRED', 'Admin Intervention Required'),
+        ('FAILED', 'Failed'),
+        ('REJECTED', 'Rejected'),
         ('CANCELLED', 'Cancelled'),
     )
 
@@ -51,9 +58,15 @@ class Delivery(models.Model):
     transport_contact_phone = models.CharField(max_length=50, blank=True, null=True)
     driver_notes = models.TextField(blank=True, null=True)
 
-    # Timestamps
+    # Timestamps & QR Verification
+    pickup_started_at = models.DateTimeField(null=True, blank=True)
     picked_up_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
+    qr_verified_pickup = models.BooleanField(default=False)
+    qr_verified_delivery = models.BooleanField(default=False)
+    qr_verified_at = models.DateTimeField(null=True, blank=True)
+    issue_type = models.CharField(max_length=100, blank=True, default='')
+    issue_notes = models.TextField(blank=True, default='')
 
     def is_timer_active(self):
         return bool(
@@ -78,6 +91,11 @@ class DeliveryRecoveryLog(models.Model):
         ('ASSIGNED', 'Volunteer Assigned'),
         ('ACCEPTED', 'Volunteer Accepted'),
         ('REJECTED', 'Volunteer Rejected'),
+        ('PICKUP_STARTED', 'Pickup Started'),
+        ('FOOD_COLLECTED', 'Food Collected'),
+        ('OUT_FOR_DELIVERY', 'Out for Delivery'),
+        ('QR_VERIFIED', 'QR Verification Completed'),
+        ('ISSUE_REPORTED', 'Delivery Issue Reported'),
         ('TIMEOUT', 'Acceptance Timeout'),
         ('CANCELLED', 'Assignment Cancelled'),
         ('REASSIGNED', 'Automatic Reassignment Triggered'),
@@ -124,3 +142,78 @@ class DeliveryRescueConfig(models.Model):
 
     def __str__(self):
         return f"Rescue Config (Timeout: {self.response_timeout_seconds}s, Max Reassigns: {self.max_reassignment_attempts})"
+
+
+class VolunteerRejection(models.Model):
+    volunteer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='rejected_donations'
+    )
+    donation = models.ForeignKey(Donation, on_delete=models.CASCADE, related_name='volunteer_rejections')
+    reason = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('volunteer', 'donation')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.volunteer.username} rejected {self.donation.food_name}"
+
+
+class VolunteerRewardTransaction(models.Model):
+    URGENCY_TIERS = (
+        ('CRITICAL', 'Critical Urgency (50 pts)'),
+        ('HIGH', 'High Urgency (40 pts)'),
+        ('NORMAL', 'Normal Urgency (25 pts)'),
+    )
+    STATUS_CHOICES = (
+        ('CREDITED', 'Credited'),
+        ('ADJUSTED', 'Admin Adjusted'),
+        ('REVOKED', 'Revoked'),
+    )
+
+    volunteer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='reward_transactions'
+    )
+    delivery = models.OneToOneField(
+        Delivery, on_delete=models.CASCADE, related_name='reward_transaction'
+    )
+    urgency_tier = models.CharField(max_length=20, choices=URGENCY_TIERS, default='NORMAL')
+    base_points = models.IntegerField(default=25)
+    on_time_bonus = models.IntegerField(default=0)
+    total_points = models.IntegerField(default=25)
+    is_on_time = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='CREDITED')
+    notes = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"+{self.total_points} pts to {self.volunteer.username} (Delivery #{self.delivery_id})"
+
+
+class RewardAuditLog(models.Model):
+    EVENT_TYPES = (
+        ('CREDITED', 'Reward Credited'),
+        ('DUPLICATE_BLOCKED', 'Duplicate Attempt Blocked'),
+        ('SUSPICIOUS_ATTEMPT', 'Suspicious Reward Attempt'),
+        ('ADMIN_ADJUSTMENT', 'Admin Manual Adjustment'),
+    )
+    volunteer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='reward_audit_logs'
+    )
+    delivery = models.ForeignKey(
+        Delivery, null=True, blank=True, on_delete=models.SET_NULL, related_name='reward_audit_logs'
+    )
+    event_type = models.CharField(max_length=30, choices=EVENT_TYPES)
+    points_involved = models.IntegerField(default=0)
+    detail = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"[{self.event_type}] {self.points_involved} pts"

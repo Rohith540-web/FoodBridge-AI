@@ -1,0 +1,206 @@
+{% extends 'dashboard/admin_base.html' %}
+
+{% block title %}Priority Monitoring - FoodBridge AI{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-ranking-star text-warning me-2"></i>Priority Monitoring</h2>
+        <p class="text-muted small mb-0">Real-time watch on highest-priority donations, critical recipient needs, approaching food safety deadlines, and unassigned or failed deliveries.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'admin_deliveries' %}" class="btn btn-outline-primary rounded-pill px-3">Delivery Management</a>
+        <a href="{% url 'admin_recovery_monitor' %}" class="btn btn-outline-danger rounded-pill px-3">Recovery Monitor</a>
+    </div>
+</div>
+
+<!-- Approaching Food Safety Deadlines & Critical Requirements -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-danger">
+            <div class="card-header bg-white border-bottom p-3">
+                <h5 class="fw-bold mb-0 text-danger"><i class="fa-solid fa-hourglass-half me-2"></i>Approaching Food Safety Deadlines (&lt; 3 hrs)</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-3 py-2">Donation</th>
+                                <th class="py-2">Method</th>
+                                <th class="py-2">Deadline</th>
+                                <th class="pe-3 py-2 text-end">Priority</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for don in approaching_deadlines %}
+                            <tr class="border-bottom">
+                                <td class="ps-3 py-2">
+                                    <div class="fw-bold">{{ don.food_name }}</div>
+                                    <small class="text-muted">{{ don.quantity }} • {{ don.get_status_display }}</small>
+                                </td>
+                                <td class="py-2 small">{{ don.get_delivery_method_display }}</td>
+                                <td class="py-2 text-danger small fw-semibold">{{ don.pickup_deadline|date:"M d, H:i" }}</td>
+                                <td class="pe-3 py-2 text-end"><span class="badge bg-danger rounded-pill">{{ don.priority_score|default:0|floatformat:0 }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted small">No donations within critical 3-hour expiry window.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100 border-start border-4 border-warning">
+            <div class="card-header bg-white border-bottom p-3">
+                <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Critical &amp; High Recipient Requirements</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-3 py-2">Food Recipient</th>
+                                <th class="py-2">Category &amp; Qty</th>
+                                <th class="py-2">Urgency</th>
+                                <th class="pe-3 py-2 text-end">Required By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for req in critical_requirements %}
+                            <tr class="border-bottom">
+                                <td class="ps-3 py-2">
+                                    <div class="fw-bold">{{ req.recipient.ngo_profile.organization_name|default:req.recipient.username }}</div>
+                                    <small class="text-muted">{{ req.num_beneficiaries }} beneficiaries</small>
+                                </td>
+                                <td class="py-2 small">{{ req.get_food_category_display }} ({{ req.quantity_needed }})</td>
+                                <td class="py-2">
+                                    <span class="badge {% if req.urgency == 'CRITICAL' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill">{{ req.get_urgency_display }}</span>
+                                </td>
+                                <td class="pe-3 py-2 text-end small">{{ req.required_by|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center py-4 text-muted small">No unfulfilled critical or high urgency requirements.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Highest Priority Donations -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-bottom p-3">
+        <h5 class="fw-bold mb-0"><i class="fa-solid fa-bolt text-primary me-2"></i>Highest-Priority Food-Safe Donations</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light text-muted small text-uppercase">
+                    <tr>
+                        <th class="ps-4 py-3">Donation ID</th>
+                        <th class="py-3">Food Item</th>
+                        <th class="py-3">Delivery Method</th>
+                        <th class="py-3">Safety Deadline</th>
+                        <th class="py-3">Priority Score</th>
+                        <th class="pe-4 py-3 text-end">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for don in highest_priority_donations %}
+                    <tr class="border-bottom">
+                        <td class="ps-4 py-3 font-monospace small">{{ don.donation_code|default:don.id }}</td>
+                        <td class="py-3">
+                            <div class="fw-bold">{{ don.food_name }}</div>
+                            <small class="text-muted">{{ don.quantity }} • Donor: {{ don.donor.username }}</small>
+                        </td>
+                        <td class="py-3 small">{{ don.get_delivery_method_display }}</td>
+                        <td class="py-3 small">{{ don.pickup_deadline|date:"M d, H:i" }}</td>
+                        <td class="py-3"><span class="badge bg-primary rounded-pill px-3">{{ don.priority_score|default:0|floatformat:1 }}</span></td>
+                        <td class="pe-4 py-3 text-end"><span class="badge bg-info text-dark rounded-pill">{{ don.get_status_display }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center py-4 text-muted">No active priority donations right now.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Unassigned Volunteer Tasks & Failed/Reassignment Status -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-bottom p-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-user-clock text-warning me-2"></i>Unassigned Volunteer Tasks ({{ unassigned_volunteer_tasks.count }})</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-3 py-2">Donation</th>
+                                <th class="py-2">Food Recipient</th>
+                                <th class="pe-3 py-2 text-end">Deadline</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for res in unassigned_volunteer_tasks %}
+                            <tr class="border-bottom">
+                                <td class="ps-3 py-2 fw-bold">{{ res.donation.food_name }}</td>
+                                <td class="py-2 small">{{ res.ngo.ngo_profile.organization_name|default:res.ngo.username }}</td>
+                                <td class="pe-3 py-2 text-end small text-danger">{{ res.donation.pickup_deadline|date:"M d, H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center py-4 text-muted small">All Volunteer Delivery tasks currently have volunteers assigned.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-shield-virus text-danger me-2"></i>Failed &amp; Reassignment Status</h5>
+                <a href="{% url 'admin_recovery_monitor' %}" class="btn btn-xs btn-outline-danger rounded-pill px-2 py-1" style="font-size:0.75rem;">Open Recovery Controls</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-3 py-2">Delivery</th>
+                                <th class="py-2">Attempts / Level</th>
+                                <th class="pe-3 py-2 text-end">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for deliv in failed_or_at_risk_deliveries %}
+                            <tr class="border-bottom">
+                                <td class="ps-3 py-2">
+                                    <div class="fw-bold">{{ deliv.donation.food_name }}</div>
+                                    <small class="text-muted">{{ deliv.issue_type|default:deliv.cancellation_reason|default:"Recovery active" }}</small>
+                                </td>
+                                <td class="py-2 small">Level {{ deliv.current_recovery_level }} ({{ deliv.reassignment_count }} tries)</td>
+                                <td class="pe-3 py-2 text-end"><span class="badge bg-danger rounded-pill">{{ deliv.get_status_display }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3" class="text-center py-4 text-muted small">No failed or at-risk deliveries.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

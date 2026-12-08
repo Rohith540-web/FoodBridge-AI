@@ -1,20 +1,20 @@
 {% extends 'dashboard/ngo_base.html' %}
 
-{% block title %}My Reservations - FoodBridge AI{% endblock %}
+{% block title %}My Requests - FoodBridge AI{% endblock %}
 
 {% block ngo_content %}
-<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
     <div>
-        <h2 class="fw-bold mb-1">My Reservations</h2>
-        <p class="text-muted small mb-0">Track and manage all reserved and completed food rescues</p>
+        <h2 class="fw-bold mb-1">My Requests</h2>
+        <p class="text-muted small mb-0">Track all your current and past food requests, self-collections, and deliveries</p>
     </div>
-    <div class="d-flex gap-2 align-items-center">
+    <div class="d-flex gap-2 align-items-center flex-wrap">
         <div class="btn-group btn-group-sm me-2" role="group">
             <button type="button" class="btn btn-outline-secondary active" onclick="filterReservations('ALL', this)">All</button>
             <button type="button" class="btn btn-outline-warning" onclick="filterReservations('ACTIVE', this)">Active</button>
-            <button type="button" class="btn btn-outline-success" onclick="filterReservations('DELIVERED', this)"><i class="fa-solid fa-circle-check me-1"></i>Delivered</button>
+            <button type="button" class="btn btn-outline-success" onclick="filterReservations('DELIVERED', this)"><i class="fa-solid fa-circle-check me-1"></i>Delivered / Collected</button>
         </div>
-        <a href="{% url 'ngo_map_view' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-magnifying-glass-location me-2"></i>Find More Food</a>
+        <a href="{% url 'ngo_map_view' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm"><i class="fa-solid fa-magnifying-glass-location me-2"></i>Available Donations</a>
     </div>
 </div>
 
@@ -24,85 +24,121 @@
         <div class="card h-100 border-0 shadow-sm custom-card overflow-hidden rounded-4">
             <div style="height: 180px; position: relative;">
                 <img src="{{ reservation.donation.image_url }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ reservation.donation.food_name }}" onerror="this.onerror=null; this.src='/static/images/food/meals.jpg';">
-                <span class="badge {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' %}bg-warning{% elif reservation.donation.status == 'PICKED_UP' %}bg-info text-dark{% elif reservation.donation.status == 'DELIVERED' %}bg-success{% else %}bg-secondary{% endif %} position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">{{ reservation.donation.get_status_display }}</span>
+                <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 start-0 m-3 px-2 py-1 rounded-pill font-monospace" style="font-size: 0.7rem;">
+                    {{ reservation.donation.donation_code|default:reservation.donation.id }}
+                </span>
+                <span class="badge {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' %}bg-warning text-dark{% elif reservation.donation.status == 'PICKED_UP' or reservation.donation.status == 'IN_TRANSIT' or reservation.donation.status == 'OUT_FOR_DELIVERY' %}bg-primary{% elif reservation.donation.status == 'DELIVERED' or reservation.donation.status == 'COLLECTED' %}bg-success{% else %}bg-secondary{% endif %} position-absolute top-0 end-0 m-3 shadow-sm px-3 py-2 rounded-pill">{{ reservation.donation.get_status_display }}</span>
             </div>
             
-            <div class="card-body p-4">
+            <div class="card-body p-4 d-flex flex-column">
                 <h5 class="fw-bold mb-2 text-truncate">{{ reservation.donation.food_name }}</h5>
-                <div class="mb-3">
+                <div class="mb-3 d-flex flex-wrap gap-1">
                     <span class="badge bg-light text-dark border rounded-pill" style="font-size: 0.75rem;">
                         {% if reservation.transport_mode == 'SELF_PICKUP' %}
-                            <i class="fa-solid fa-car me-1 text-primary"></i>Recipient Self-Pickup
+                            <i class="fa-solid fa-van-shuttle me-1 text-info"></i>Recipient Self-Collection
                         {% elif reservation.transport_mode == 'DONOR_DELIVERY' %}
-                            <i class="fa-solid fa-truck me-1 text-success"></i>Donor Self-Delivery
+                            <i class="fa-solid fa-car me-1 text-success"></i>Donor Self-Transport
                         {% else %}
                             <i class="fa-solid fa-motorcycle me-1 text-warning"></i>Volunteer Delivery
                         {% endif %}
                     </span>
+                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill" style="font-size: 0.75rem;">
+                        Status: {{ reservation.get_status_display }}
+                    </span>
                 </div>
-                <p class="text-muted small mb-2"><i class="fa-solid fa-box text-primary me-2"></i>{{ reservation.donation.quantity }}</p>
-                <p class="text-muted small mb-2"><i class="fa-solid fa-clock text-primary me-2"></i>Reserved At: {{ reservation.reserved_at|date:"M d, H:i" }}</p>
-                <p class="text-muted small mb-3 text-truncate"><i class="fa-solid fa-location-dot text-primary me-2"></i>{{ reservation.donation.pickup_location }}</p>
-                
-                <!-- Volunteer Status Badge -->
-                {% if reservation.donation.delivery and reservation.donation.delivery.volunteer %}
-                    <div class="alert alert-info py-2 px-3 small rounded-3 mb-3 d-flex align-items-center justify-content-between">
+                <p class="text-muted small mb-1"><i class="fa-solid fa-box text-primary me-2"></i><strong>Requested Qty:</strong> {{ reservation.requested_quantity|default:reservation.donation.quantity }}</p>
+                <p class="text-muted small mb-1"><i class="fa-solid fa-clock text-primary me-2"></i><strong>Request Date:</strong> {{ reservation.reserved_at|date:"M d, Y H:i" }}</p>
+
+                {% if reservation.transport_mode == 'SELF_PICKUP' %}
+                    {% if reservation.donor_approved %}
+                        <div class="alert alert-success py-2 px-3 small rounded-3 my-2">
+                            <i class="fa-solid fa-circle-check me-1"></i><strong>Donor Approved Collection!</strong>
+                            <div class="mt-1">Pickup: {{ reservation.donation.pickup_location }}</div>
+                            <div>Window: {% if reservation.donation.available_pickup_time %}{{ reservation.donation.available_pickup_time|date:"M d, H:i" }}{% else %}Before {{ reservation.donation.pickup_deadline|date:"M d, H:i" }}{% endif %}</div>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning py-2 px-3 small rounded-3 my-2">
+                            <i class="fa-solid fa-hourglass-half me-1"></i><strong>Awaiting Donor Approval</strong> for direct self-collection.
+                        </div>
+                    {% endif %}
+                {% elif reservation.transport_mode == 'DONOR_DELIVERY' %}
+                    <div class="alert alert-info py-2 px-3 small rounded-3 my-2">
+                        <i class="fa-solid fa-car me-1"></i><strong>Donor Self-Transport:</strong>
+                        {% if reservation.donation.delivery and reservation.donation.delivery.vehicle_info %}
+                            {{ reservation.donation.delivery.vehicle_info }} ({{ reservation.donation.delivery.transport_contact_phone|default:reservation.donation.donor.phone_number }})
+                        {% else %}
+                            Donor notified to deliver to your center.
+                        {% endif %}
+                    </div>
+                {% elif reservation.donation.delivery and reservation.donation.delivery.volunteer %}
+                    <div class="alert alert-info py-2 px-3 small rounded-3 my-2 d-flex align-items-center justify-content-between">
                         <div class="text-truncate">
                             <i class="fa-solid fa-person-biking text-primary me-2"></i><strong>Volunteer:</strong> {{ reservation.donation.delivery.volunteer.username }}
                         </div>
                         <span class="badge bg-primary rounded-pill">{{ reservation.donation.delivery.get_status_display }}</span>
                     </div>
-                {% elif reservation.donation.status != 'DELIVERED' %}
-                    <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3">
-                        <i class="fa-solid fa-hand-holding-heart text-warning me-2"></i><strong>Rescue Board:</strong> Open for Volunteers to Choose
+                {% elif reservation.donation.status != 'DELIVERED' and reservation.donation.status != 'COLLECTED' %}
+                    <div class="alert alert-warning py-2 px-3 small rounded-3 my-2">
+                        <i class="fa-solid fa-hand-holding-heart text-warning me-2"></i><strong>Priority Board:</strong> Open for Volunteers
                     </div>
                 {% endif %}
                 
-                <div class="d-grid gap-2">
-                    {% if reservation.donation.status == 'DELIVERED' %}
+                <div class="mt-auto d-grid gap-2">
+                    {% if reservation.donation.status == 'DELIVERED' or reservation.donation.status == 'COLLECTED' %}
                         <div class="d-flex gap-2">
                             <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-2 flex-fill d-flex align-items-center justify-content-center fw-semibold">
-                                <i class="fa-solid fa-check-double me-1"></i> Delivered
+                                <i class="fa-solid fa-check-double me-1"></i> {{ reservation.donation.get_status_display }}
                             </span>
-                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-success btn-sm rounded-pill flex-fill">
-                                <i class="fa-solid fa-clock-rotate-left me-1"></i> Timeline
+                            <a href="{% url 'food_details' reservation.donation.id %}" class="btn btn-outline-primary btn-sm rounded-pill flex-fill">
+                                <i class="fa-solid fa-eye me-1"></i>View Details
                             </a>
                         </div>
-                    {% elif reservation.donation.status == 'PICKED_UP' or reservation.donation.status == 'IN_TRANSIT' %}
-                        <div class="alert alert-primary py-2 px-3 small rounded-3 mb-2 d-flex align-items-center justify-content-between">
-                            <span class="text-truncate">
-                                <i class="fa-solid fa-truck-fast text-primary me-2"></i><strong>Food Picked Up:</strong> Volunteer en route
-                            </span>
-                            <span class="badge bg-primary rounded-pill"><i class="fa-solid fa-circle-dot fa-fade me-1"></i>In Transit</span>
-                        </div>
-                        <div class="d-grid gap-2">
-                            <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill w-100 shadow-sm">
-                                <i class="fa-solid fa-camera me-1"></i> Scan Volunteer's QR (Receive Food)
-                            </a>
-                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill w-100">
-                                <i class="fa-solid fa-map-location-dot me-1"></i> Track Live Location
-                            </a>
-                        </div>
-                    {% elif reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' %}
+                    {% elif reservation.donation.status == 'PICKED_UP' or reservation.donation.status == 'IN_TRANSIT' or reservation.donation.status == 'OUT_FOR_DELIVERY' %}
+                        <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill w-100 shadow-sm">
+                            <i class="fa-solid fa-qrcode me-1"></i>Scan Delivery QR (Confirm Arrival)
+                        </a>
                         <div class="d-flex gap-2">
-                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-primary btn-sm rounded-pill flex-fill"><i class="fa-solid fa-map-location-dot me-1"></i>Track</a>
-                            <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-gradient btn-sm rounded-pill flex-fill"><i class="fa-solid fa-qrcode me-1"></i>QR Verify</a>
+                            <a href="{% url 'food_details' reservation.donation.id %}" class="btn btn-outline-primary btn-sm rounded-pill flex-fill">
+                                <i class="fa-solid fa-eye me-1"></i>View Details
+                            </a>
+                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill flex-fill">
+                                <i class="fa-solid fa-map-location-dot me-1"></i>Track Live
+                            </a>
                         </div>
-                        <div class="d-flex gap-2 mt-1">
+                    {% else %}
+                        {% if reservation.transport_mode == 'SELF_PICKUP' and reservation.donor_approved %}
+                            <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-info text-white btn-sm rounded-pill w-100 shadow-sm">
+                                <i class="fa-solid fa-qrcode me-1"></i>Confirm Collection (QR Verify)
+                            </a>
+                        {% elif reservation.transport_mode == 'DONOR_DELIVERY' %}
+                            <a href="{% url 'ngo_qr_scanner' reservation.donation.id %}" class="btn btn-success btn-sm rounded-pill w-100 shadow-sm">
+                                <i class="fa-solid fa-qrcode me-1"></i>Verify Donor Handover QR
+                            </a>
+                        {% endif %}
+
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'food_details' reservation.donation.id %}" class="btn btn-outline-primary btn-sm rounded-pill flex-fill">
+                                <i class="fa-solid fa-eye me-1"></i>View Details
+                            </a>
+                            <a href="{% url 'ngo_track_volunteer' reservation.donation.id %}" class="btn btn-outline-secondary btn-sm rounded-pill flex-fill">
+                                <i class="fa-solid fa-map-location-dot me-1"></i>Track
+                            </a>
+                        </div>
+
+                        {% if reservation.transport_mode == 'VOLUNTEER' %}
+                        <div class="d-flex gap-2">
                             <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill flex-fill" data-bs-toggle="modal" data-bs-target="#assignModal{{ reservation.id }}">
                                 <i class="fa-solid fa-user-plus me-1"></i>Assign Volunteer
                             </button>
-                            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill flex-fill" data-bs-toggle="modal" data-bs-target="#cancelModal{{ reservation.id }}">
-                                <i class="fa-solid fa-xmark me-1"></i>Cancel
+                            <button type="button" class="btn btn-outline-success btn-sm rounded-pill flex-fill" data-bs-toggle="modal" data-bs-target="#recipientTransportModal{{ reservation.id }}">
+                                <i class="fa-solid fa-van-shuttle me-1"></i>Own Transport
                             </button>
                         </div>
-                        <div class="mt-2">
-                            <button type="button" class="btn btn-outline-success btn-sm rounded-pill w-100 shadow-sm" data-bs-toggle="modal" data-bs-target="#recipientTransportModal{{ reservation.id }}">
-                                <i class="fa-solid fa-van-shuttle me-1"></i>Arrange Recipient Transportation
-                            </button>
-                        </div>
-                    {% else %}
-                        <span class="badge bg-warning text-dark rounded-pill px-3 py-2">Waiting for Volunteer</span>
+                        {% endif %}
+
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill w-100" data-bs-toggle="modal" data-bs-target="#cancelModal{{ reservation.id }}">
+                            <i class="fa-solid fa-xmark me-1"></i>Cancel Request
+                        </button>
                     {% endif %}
                 </div>
             </div>
@@ -115,7 +151,7 @@
         <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
             <div class="modal-content border-0 rounded-4 shadow-lg text-center p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="modal-title fw-bold text-success mb-0"><i class="fa-solid fa-qrcode me-2"></i>NGO Receiving QR</h5>
+                    <h5 class="modal-title fw-bold text-success mb-0"><i class="fa-solid fa-qrcode me-2"></i>Food Recipient Receiving QR</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <p class="text-muted small mb-3">Present this QR code to the volunteer when they arrive to complete delivery handover.</p>
@@ -131,7 +167,7 @@
     {% endif %}
 
     <!-- Assign / Change Volunteer Modal -->
-    {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' %}
+    {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' or reservation.donation.status == 'APPROVED' %}
     <div class="modal fade" id="assignModal{{ reservation.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4 shadow-lg p-3">
@@ -142,13 +178,13 @@
                 <form action="{% url 'assign_volunteer' reservation.id %}" method="post">
                     {% csrf_token %}
                     <div class="modal-body py-3">
-                        <p class="small text-muted mb-3">You can directly assign a registered volunteer or leave this task open on the volunteer rescue board for volunteers to choose.</p>
+                        <p class="small text-muted mb-3">You can directly assign a registered volunteer or leave this task open on the volunteer priority board.</p>
                         
                         <div class="mb-3">
                             <label class="form-label fw-semibold small">Select Volunteer Option</label>
                             <select name="volunteer_id" class="form-select rounded-3">
                                 <option value="unassign" {% if not reservation.donation.delivery or not reservation.donation.delivery.volunteer %}selected{% endif %}>
-                                    📢 Open for Any Volunteer to Choose (Rescue Board)
+                                    📢 Open for Any Volunteer to Choose (Priority Board)
                                 </option>
                                 {% for vol in active_volunteers %}
                                 <option value="{{ vol.id }}" {% if reservation.donation.delivery and reservation.donation.delivery.volunteer.id == vol.id %}selected{% endif %}>
@@ -167,12 +203,9 @@
         </div>
     </div>
     {% endif %}
-            </div>
-        </div>
-    </div>
 
     <!-- Cancel Modal -->
-    {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' %}
+    {% if reservation.donation.status == 'RESERVED' or reservation.donation.status == 'ASSIGNED' or reservation.donation.status == 'APPROVED' %}
     <div class="modal fade" id="cancelModal{{ reservation.id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4 shadow-lg text-center p-3">
@@ -280,9 +313,9 @@ function filterReservations(filter, btn) {
         if (filter === 'ALL') {
             card.style.display = '';
         } else if (filter === 'ACTIVE') {
-            card.style.display = (status !== 'DELIVERED') ? '' : 'none';
+            card.style.display = (status !== 'DELIVERED' && status !== 'COLLECTED') ? '' : 'none';
         } else if (filter === 'DELIVERED') {
-            card.style.display = (status === 'DELIVERED') ? '' : 'none';
+            card.style.display = (status === 'DELIVERED' || status === 'COLLECTED') ? '' : 'none';
         }
     });
 }

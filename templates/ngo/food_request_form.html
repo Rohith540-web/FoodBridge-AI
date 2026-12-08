@@ -1,31 +1,49 @@
 {% extends 'dashboard/ngo_base.html' %}
 
-{% block title %}Submit Food Request - FoodBridge AI{% endblock %}
+{% block title %}My Food Requirements - FoodBridge AI{% endblock %}
 
 {% block ngo_content %}
 <div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
     <div>
-        <h2 class="fw-bold mb-1">Submit Food Request</h2>
-        <p class="text-muted mb-0">Tell us what food your organisation needs and we'll match you with available donations.</p>
+        <h2 class="fw-bold mb-1">My Food Requirements</h2>
+        <p class="text-muted mb-0">Keep your organisation's food demand, urgency, and receiving details up to date for AI matching.</p>
     </div>
     <a href="{% url 'my_food_requests' %}" class="btn btn-outline-secondary rounded-pill px-4">
-        <i class="fa-solid fa-arrow-left me-2"></i>My Requests
+        <i class="fa-solid fa-arrow-left me-2"></i>My Requests History
     </a>
 </div>
 
 <div class="row justify-content-center">
-    <div class="col-md-8">
+    <div class="col-md-9">
         <div class="card border-0 shadow-sm rounded-4" data-aos="fade-up">
             <div class="card-body p-4 p-md-5">
-                <form method="post">
+                <form method="post" id="requirementsForm">
                     {% csrf_token %}
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Food Category <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">Recipient Category</label>
+                            <input type="text" class="form-control bg-light" value="{{ ngo_profile.get_recipient_type_display|default:'Food Recipient' }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Organization / Recipient Name</label>
+                            <input type="text" class="form-control bg-light" value="{{ ngo_profile.organization_name|default:user.username }}" readonly>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Number of People <span class="text-danger">*</span></label>
+                            <input type="number" name="num_beneficiaries" class="form-control" placeholder="e.g. 150" min="1" value="{{ existing_req.num_beneficiaries|default:ngo_profile.num_beneficiaries|default:50 }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Required Food Quantity <span class="text-danger">*</span></label>
+                            <input type="text" name="quantity_needed" class="form-control" placeholder="e.g. 50 kg or 100 meal packets" value="{{ existing_req.quantity_needed|default:'' }}" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Food Category Preference <span class="text-danger">*</span></label>
                             <select name="food_category" class="form-select" required>
                                 {% for val, label in food_categories %}
-                                <option value="{{ val }}">{{ label }}</option>
+                                <option value="{{ val }}" {% if existing_req and existing_req.food_category == val %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -33,35 +51,46 @@
                             <label class="form-label fw-semibold">Urgency Level <span class="text-danger">*</span></label>
                             <select name="urgency" class="form-select" required>
                                 {% for val, label in urgency_choices %}
-                                <option value="{{ val }}" {% if val == 'MEDIUM' %}selected{% endif %}>{{ label }}</option>
+                                <option value="{{ val }}" {% if existing_req and existing_req.urgency == val %}selected{% elif not existing_req and val == 'MEDIUM' %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
                             </select>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Quantity Needed <span class="text-danger">*</span></label>
-                            <input type="text" name="quantity_needed" class="form-control" placeholder="e.g. 50 kg or 100 meal packets" required>
+                            <label class="form-label fw-semibold">Required Date &amp; Time <span class="text-danger">*</span></label>
+                            <input type="datetime-local" name="required_by" class="form-control" value="{% if existing_req %}{{ existing_req.required_by|date:'Y-m-d\TH:i' }}{% endif %}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Number of Beneficiaries <span class="text-danger">*</span></label>
-                            <input type="number" name="num_beneficiaries" class="form-control" placeholder="e.g. 150" min="1" required>
+                            <label class="form-label fw-semibold">Current Food Availability <span class="text-danger">*</span></label>
+                            <select name="current_food_availability" class="form-select" required>
+                                {% for val, label in availability_choices %}
+                                <option value="{{ val }}" {% if existing_req and existing_req.current_food_availability == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Required By (Date & Time) <span class="text-danger">*</span></label>
-                            <input type="datetime-local" name="required_by" class="form-control" required>
+                            <label class="form-label fw-semibold">Receiving Location <span class="text-danger">*</span></label>
+                            <input type="text" name="receiving_location" class="form-control" placeholder="Full delivery address for food arrival" value="{{ existing_req.receiving_location|default:user.address|default:'' }}" required>
                         </div>
 
                         <div class="col-12">
                             <label class="form-label fw-semibold">Additional Notes</label>
-                            <textarea name="notes" class="form-control" rows="3" placeholder="e.g. Dietary restrictions, delivery instructions, specific food preferences..."></textarea>
+                            <textarea name="notes" class="form-control" rows="3" placeholder="e.g. Dietary restrictions, delivery instructions, specific food preferences...">{{ existing_req.notes|default:'' }}</textarea>
                         </div>
                     </div>
 
-                    <div class="d-grid gap-2 mt-4">
-                        <button type="submit" class="btn btn-gradient btn-lg rounded-pill">
-                            <i class="fa-solid fa-paper-plane me-2"></i>Submit Food Request
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        {% if existing_req %}
+                        <button type="submit" class="btn btn-gradient btn-lg rounded-pill flex-fill fw-bold">
+                            <i class="fa-solid fa-arrows-rotate me-2"></i>Update Requirements
                         </button>
+                        {% else %}
+                        <button type="submit" class="btn btn-gradient btn-lg rounded-pill flex-fill fw-bold">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>Save Requirements
+                        </button>
+                        {% endif %}
+                        <a href="{% url 'dashboard_home' %}" class="btn btn-light btn-lg rounded-pill px-4 text-muted fw-semibold">Cancel</a>
                     </div>
                 </form>
             </div>
