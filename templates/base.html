@@ -24,7 +24,7 @@
     
     <!-- Custom CSS -->
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.2">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.3">
     
     {% block extra_css %}{% endblock %}
 </head>
@@ -42,15 +42,81 @@
             </button>
         </div>
 
-        <div class="container">
-            <a class="navbar-brand fw-bold text-gradient mb-0" href="/">
-                <i class="fa-solid fa-seedling me-2 text-success"></i>FoodBridge AI
+        <div class="container d-flex align-items-center">
+            <a class="navbar-brand fw-bold text-gradient mb-0 me-auto me-lg-3" href="/">
+                <i class="fa-solid fa-seedling me-1 me-sm-2 text-success"></i>FoodBridge AI
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto align-items-center">
+
+            <!-- Always-accessible utility controls (visible on mobile top bar & right side on desktop) -->
+            <div class="d-flex align-items-center gap-1 gap-sm-2 order-lg-2 ms-2">
+                {% if user.is_authenticated %}
+                    <div class="dropdown">
+                        <a class="nav-link position-relative notification-bell-btn px-2 py-1" href="{% url 'notification_list' %}" id="navbarNotifDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                            <i class="fa-solid fa-bell fs-5"></i>
+                            {% if unread_notifications_count > 0 %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                                {{ unread_notifications_count }}
+                            </span>
+                            {% endif %}
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 overflow-hidden mobile-notif-dropdown" aria-labelledby="navbarNotifDropdown" style="width: 340px; max-width: 92vw;">
+                            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                                <span class="fw-bold small text-dark"><i class="fa-solid fa-bell text-warning me-1"></i>Notifications</span>
+                                {% if unread_notifications_count > 0 %}
+                                <form action="{% url 'notification_mark_all_read' %}" method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none small fw-semibold">Mark all read</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                            <div style="max-height: 290px; overflow-y: auto;">
+                                {% for n in recent_notifications %}
+                                <a href="{% url 'notification_list' %}" class="dropdown-item py-2 px-3 border-bottom text-wrap">
+                                    <div class="d-flex align-items-start gap-2">
+                                        <span class="badge bg-{{ n.ui_color }} bg-opacity-10 text-{{ n.ui_color }} rounded-circle p-2 mt-1">
+                                            <i class="fa-solid {{ n.ui_icon }}"></i>
+                                        </span>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <strong class="small text-dark">{{ n.title|truncatechars:34 }}</strong>
+                                                {% if not n.is_read %}<span class="badge bg-danger rounded-circle p-1" title="Unread"> </span>{% endif %}
+                                            </div>
+                                            <div class="small text-muted" style="font-size: 0.76rem;">{{ n.message|truncatechars:70 }}</div>
+                                            <small class="text-muted" style="font-size: 0.68rem;">{{ n.created_at|timesince }} ago</small>
+                                        </div>
+                                    </div>
+                                </a>
+                                {% empty %}
+                                <div class="p-4 text-center text-muted small">
+                                    <i class="fa-solid fa-bell-slash d-block fs-4 mb-1 opacity-50"></i>
+                                    No notifications yet.
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <div class="p-2 text-center bg-light">
+                                <a href="{% url 'notification_list' %}" class="btn btn-sm btn-gradient rounded-pill w-100 fw-semibold">View All Notifications</a>
+                            </div>
+                        </div>
+                    </div>
+                    <a class="nav-link d-none d-sm-inline-flex align-items-center px-1" href="{% url 'user_profile' %}" title="My Profile">
+                        <i class="fa-solid fa-circle-user fs-5 text-primary"></i>
+                    </a>
+                    <form action="{% url 'logout' %}" method="post" class="d-none d-lg-inline ms-1">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-4">Logout</button>
+                    </form>
+                {% endif %}
+                <button id="darkModeToggle" class="btn btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center" style="width:38px; height:38px;" aria-label="Toggle dark mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <button class="navbar-toggler border-0 px-2 py-1 ms-1" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
+
+            <div class="collapse navbar-collapse order-lg-1" id="navbarNav">
+                <ul class="navbar-nav ms-lg-auto align-items-lg-center gap-1 gap-lg-0">
                     <li class="nav-item"><a class="nav-link" href="{% url 'landing' %}">Home</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'browse_food' %}">Browse Food</a></li>
                     <li class="nav-item"><a class="nav-link" href="/#how-it-works">How It Works</a></li>
@@ -59,82 +125,26 @@
                     <li class="nav-item"><a class="nav-link" href="/#contact">Contact</a></li>
 
                     {% if user.is_authenticated %}
-                        <li class="nav-item ms-3">
-                            <a class="nav-link btn btn-outline-primary rounded-pill px-3 py-1 mt-1" href="{% url 'dashboard_home' %}">Dashboard</a>
+                        <li class="nav-item ms-lg-3 mt-1 mt-lg-0">
+                            <a class="nav-link btn btn-outline-primary rounded-pill px-3 py-1 text-center" href="{% url 'dashboard_home' %}">Dashboard</a>
                         </li>
-                        <li class="nav-item dropdown ms-2">
-                            <a class="nav-link position-relative notification-bell-btn" href="{% url 'notification_list' %}" id="navbarNotifDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
-                                <i class="fa-solid fa-bell fs-5"></i>
-                                {% if unread_notifications_count > 0 %}
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
-                                    {{ unread_notifications_count }}
-                                </span>
-                                {% endif %}
-                            </a>
-                            <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 overflow-hidden" aria-labelledby="navbarNotifDropdown" style="width: 340px; max-width: 92vw;">
-                                <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold small text-dark"><i class="fa-solid fa-bell text-warning me-1"></i>Notifications</span>
-                                    {% if unread_notifications_count > 0 %}
-                                    <form action="{% url 'notification_mark_all_read' %}" method="post" class="d-inline">
-                                        {% csrf_token %}
-                                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                                        <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none small fw-semibold">Mark all read</button>
-                                    </form>
-                                    {% endif %}
-                                </div>
-                                <div style="max-height: 290px; overflow-y: auto;">
-                                    {% for n in recent_notifications %}
-                                    <a href="{% url 'notification_list' %}" class="dropdown-item py-2 px-3 border-bottom text-wrap">
-                                        <div class="d-flex align-items-start gap-2">
-                                            <span class="badge bg-{{ n.ui_color }} bg-opacity-10 text-{{ n.ui_color }} rounded-circle p-2 mt-1">
-                                                <i class="fa-solid {{ n.ui_icon }}"></i>
-                                            </span>
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex justify-content-between align-items-center">
-                                                    <strong class="small text-dark">{{ n.title|truncatechars:34 }}</strong>
-                                                    {% if not n.is_read %}<span class="badge bg-danger rounded-circle p-1" title="Unread"> </span>{% endif %}
-                                                </div>
-                                                <div class="small text-muted" style="font-size: 0.76rem;">{{ n.message|truncatechars:70 }}</div>
-                                                <small class="text-muted" style="font-size: 0.68rem;">{{ n.created_at|timesince }} ago</small>
-                                            </div>
-                                        </div>
-                                    </a>
-                                    {% empty %}
-                                    <div class="p-4 text-center text-muted small">
-                                        <i class="fa-solid fa-bell-slash d-block fs-4 mb-1 opacity-50"></i>
-                                        No notifications yet.
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                                <div class="p-2 text-center bg-light">
-                                    <a href="{% url 'notification_list' %}" class="btn btn-sm btn-gradient rounded-pill w-100 fw-semibold">View All Notifications</a>
-                                </div>
-                            </div>
+                        <li class="nav-item d-sm-none mt-1">
+                            <a class="nav-link" href="{% url 'user_profile' %}"><i class="fa-solid fa-circle-user me-2 text-primary"></i>My Profile</a>
                         </li>
-                        <li class="nav-item ms-2">
-                            <a class="nav-link" href="{% url 'user_profile' %}" title="My Profile">
-                                <i class="fa-solid fa-circle-user fs-5 text-primary"></i>
-                            </a>
-                        </li>
-                        <li class="nav-item ms-2">
-                            <form action="{% url 'logout' %}" method="post" class="d-inline">
+                        <li class="nav-item d-lg-none mt-1">
+                            <form action="{% url 'logout' %}" method="post" class="d-grid">
                                 {% csrf_token %}
                                 <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-4">Logout</button>
                             </form>
                         </li>
                     {% else %}
-                        <li class="nav-item ms-3">
+                        <li class="nav-item ms-lg-3 mt-1 mt-lg-0">
                             <a class="nav-link" href="{% url 'login' %}">Login</a>
                         </li>
-                        <li class="nav-item ms-2">
-                            <a class="btn btn-gradient rounded-pill px-4" href="{% url 'select_role' %}">Register</a>
+                        <li class="nav-item ms-lg-2 mt-1 mt-lg-0">
+                            <a class="btn btn-gradient rounded-pill px-4 w-100 w-lg-auto" href="{% url 'select_role' %}">Register</a>
                         </li>
                     {% endif %}
-                    <li class="nav-item ms-3">
-                        <button id="darkModeToggle" class="btn btn-outline-secondary rounded-circle" style="width:40px; height:40px;">
-                            <i class="fa-solid fa-moon"></i>
-                        </button>
-                    </li>
                 </ul>
             </div>
         </div>

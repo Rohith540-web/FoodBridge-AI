@@ -34,6 +34,59 @@
 {% endblock %}
 
 {% block content %}
+<!-- Mobile Portal Top Strip & Quick Navigation (phones only) -->
+<div class="d-md-none mobile-portal-bar px-2 py-2 shadow-sm">
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-gradient rounded-pill px-3 fw-semibold flex-shrink-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#ngoMobileSidebar" aria-controls="ngoMobileSidebar">
+            <i class="fa-solid fa-bars me-1"></i>Menu
+        </button>
+        <div class="mobile-quick-pills flex-grow-1">
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" href="{% url 'dashboard_home' %}"><i class="fa-solid fa-chart-pie"></i>Dashboard</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'ngo_map_view' %}active{% endif %}" href="{% url 'ngo_map_view' %}"><i class="fa-solid fa-magnifying-glass-location"></i>Available Food</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'ngo_reservations' %}active{% endif %}" href="{% url 'ngo_reservations' %}"><i class="fa-solid fa-list-check"></i>My Requests</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'create_food_request' or request.resolver_match.url_name == 'my_food_requests' %}active{% endif %}" href="{% url 'create_food_request' %}"><i class="fa-solid fa-hand-holding-heart"></i>Requirements</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                <i class="fa-solid fa-bell"></i>Alerts{% if unread_notifications_count %} <span class="badge bg-danger rounded-pill">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Mobile Offcanvas Drawer (phones only) -->
+<div class="offcanvas offcanvas-start mobile-offcanvas d-md-none" tabindex="-1" id="ngoMobileSidebar" aria-labelledby="ngoMobileSidebarLabel">
+    <div class="offcanvas-header border-bottom">
+        <div class="d-flex align-items-center gap-2">
+            <div class="bg-success bg-opacity-10 rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                <i class="fa-solid fa-hands-holding-child text-success"></i>
+            </div>
+            <div>
+                <h6 class="offcanvas-title fw-bold mb-0" id="ngoMobileSidebarLabel">{{ user.username }}</h6>
+                <small class="text-muted text-uppercase" style="font-size: 0.65rem;">
+                    {% if user.ngo_profile.recipient_type %}{{ user.ngo_profile.get_recipient_type_display }}{% else %}Food Recipient{% endif %}
+                </small>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body px-0 py-3">
+        <nav class="nav flex-column">
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" href="{% url 'dashboard_home' %}"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'ngo_map_view' %}active{% endif %}" href="{% url 'ngo_map_view' %}"><i class="fa-solid fa-magnifying-glass-location"></i> Available Donations</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'ngo_reservations' %}active{% endif %}" href="{% url 'ngo_reservations' %}"><i class="fa-solid fa-list-check"></i> My Requests</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'create_food_request' or request.resolver_match.url_name == 'my_food_requests' %}active{% endif %}" href="{% url 'create_food_request' %}"><i class="fa-solid fa-hand-holding-heart"></i> My Food Requirements</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                <i class="fa-solid fa-bell"></i> Notifications
+                {% if unread_notifications_count %}<span class="badge bg-danger rounded-pill ms-auto">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'user_profile' %}active{% endif %}" href="{% url 'user_profile' %}"><i class="fa-solid fa-user-gear"></i> Profile</a>
+            <form action="{% url 'logout' %}" method="post" class="mt-3">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-link border-0 bg-transparent w-100 text-start text-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+            </form>
+        </nav>
+    </div>
+</div>
+
 <div class="container-fluid p-0">
     <div class="row g-0">
         <!-- Sidebar -->

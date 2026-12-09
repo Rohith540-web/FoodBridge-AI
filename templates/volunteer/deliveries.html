@@ -84,13 +84,13 @@
 {% endblock %}
 
 {% block volunteer_content %}
-<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
     <div>
         <h2 class="fw-bold mb-1">Volunteer Rescue Center</h2>
         <p class="text-muted small mb-0">Active assignments, rescue timers, and community food deliveries</p>
     </div>
-    <div class="d-flex align-items-center gap-3">
-        <div class="d-flex align-items-center bg-white rounded-pill px-3 py-2 shadow-sm border">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="d-flex align-items-center flex-wrap gap-1 bg-white rounded-pill px-3 py-2 shadow-sm border">
             <span class="me-2 small fw-semibold">Status:</span>
             {% if vol_profile.is_available %}
                 <span class="badge bg-success rounded-pill me-2"><i class="fa-solid fa-circle-dot me-1"></i>Online / Available</span>

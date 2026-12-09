@@ -3,24 +3,24 @@
 {% block title %}Donor Dashboard - FoodBridge AI{% endblock %}
 
 {% block donor_content %}
-<div class="d-flex justify-content-between align-items-center mb-4" data-aos="fade-down">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2" data-aos="fade-down">
     <div>
         <h2 class="fw-bold mb-1">Donor Dashboard</h2>
         <p class="text-muted small mb-0">Welcome back, {{ user.username }}. Monitor your surplus food rescues and live deliveries.</p>
     </div>
-    <div class="d-flex gap-2">
-        <a href="{% url 'donation_history' %}" class="btn btn-outline-primary rounded-pill px-4 shadow-sm">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'donation_history' %}" class="btn btn-outline-primary rounded-pill px-3 px-sm-4 shadow-sm">
             <i class="fa-solid fa-list-ul me-2"></i>My Donations
         </a>
-        <a href="{% url 'create_donation' %}" class="btn btn-gradient rounded-pill px-4 shadow-sm">
+        <a href="{% url 'create_donation' %}" class="btn btn-gradient rounded-pill px-3 px-sm-4 shadow-sm">
             + Add Food Donation
         </a>
     </div>
 </div>
 
 <!-- Dashboard Cards -->
-<div class="row g-4 mb-5">
-    <div class="col-md-3" data-aos="fade-up" data-aos-delay="100">
+<div class="row g-3 g-md-4 mb-4 mb-md-5">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
         <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
@@ -34,7 +34,7 @@
         </div>
     </div>
     
-    <div class="col-md-3" data-aos="fade-up" data-aos-delay="200">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
         <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
@@ -48,7 +48,7 @@
         </div>
     </div>
     
-    <div class="col-md-3" data-aos="fade-up" data-aos-delay="300">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
         <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">
@@ -62,7 +62,7 @@
         </div>
     </div>
     
-    <div class="col-md-3" data-aos="fade-up" data-aos-delay="400">
+    <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="400">
         <div class="card border-0 shadow-sm rounded-4 h-100 bg-gradient text-white" style="background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));">
             <div class="card-body p-4 d-flex align-items-center">
                 <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center me-3" style="width: 60px; height: 60px;">

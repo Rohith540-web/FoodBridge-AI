@@ -90,6 +90,58 @@
     }
 </style>
 
+<!-- Mobile Portal Top Strip & Quick Navigation (phones only) -->
+<div class="d-md-none mobile-portal-bar mobile-portal-bar-dark px-2 py-2 shadow-sm">
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-gradient rounded-pill px-3 fw-semibold flex-shrink-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#volunteerMobileSidebar" aria-controls="volunteerMobileSidebar">
+            <i class="fa-solid fa-bars me-1"></i>Menu
+        </button>
+        <div class="mobile-quick-pills flex-grow-1">
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" href="{% url 'dashboard_home' %}"><i class="fa-solid fa-chart-line"></i>Dashboard</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'volunteer_deliveries' %}active{% endif %}" href="{% url 'volunteer_deliveries' %}"><i class="fa-solid fa-ranking-star"></i>Priority Tasks</a>
+            <a class="mobile-quick-pill" href="{% url 'volunteer_deliveries' %}#assigned-tasks"><i class="fa-solid fa-boxes-stacked"></i>My Tasks</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'volunteer_rewards' %}active{% endif %}" href="{% url 'volunteer_rewards' %}"><i class="fa-solid fa-trophy"></i>Rewards</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                <i class="fa-solid fa-bell"></i>Alerts{% if unread_notifications_count %} <span class="badge bg-danger rounded-pill">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Mobile Offcanvas Drawer (phones only) -->
+<div class="offcanvas offcanvas-start mobile-offcanvas sidebar-dark d-md-none" tabindex="-1" id="volunteerMobileSidebar" aria-labelledby="volunteerMobileSidebarLabel">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+        <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center shadow" style="width: 40px; height: 40px; background: linear-gradient(135deg, #10b981, #059669);">
+                <i class="fa-solid fa-motorcycle text-white"></i>
+            </div>
+            <div>
+                <h6 class="offcanvas-title fw-bold mb-0 text-white" id="volunteerMobileSidebarLabel">{{ user.username }}</h6>
+                <span class="badge rounded-pill px-2 py-0 text-white text-uppercase" style="background: #10b981; font-size: 0.62rem;">VOLUNTEER</span>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body px-0 py-3">
+        <nav class="nav flex-column sidebar-dark">
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" href="{% url 'dashboard_home' %}"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'volunteer_deliveries' %}active{% endif %}" href="{% url 'volunteer_deliveries' %}"><i class="fa-solid fa-ranking-star"></i> All Priority Donations</a>
+            <a class="sidebar-link" href="{% url 'volunteer_deliveries' %}#assigned-tasks" data-bs-dismiss="offcanvas"><i class="fa-solid fa-boxes-stacked"></i> My Assigned Tasks</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'volunteer_rewards' %}active{% endif %}" href="{% url 'volunteer_rewards' %}"><i class="fa-solid fa-trophy"></i> My Rewards</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                <i class="fa-solid fa-bell"></i> Notifications
+                {% if unread_notifications_count %}<span class="badge bg-danger rounded-pill ms-auto">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+            <a class="sidebar-link" href="{% url 'volunteer_rewards' %}#leaderboard" data-bs-dismiss="offcanvas"><i class="fa-solid fa-medal"></i> Leaderboard</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'user_profile' %}active{% endif %}" href="{% url 'user_profile' %}"><i class="fa-solid fa-user-gear"></i> Profile</a>
+            <form action="{% url 'logout' %}" method="post" class="mt-3">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-link border-0 bg-transparent w-100 text-start text-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+            </form>
+        </nav>
+    </div>
+</div>
+
 <div class="container-fluid p-0">
     <div class="row g-0">
         <!-- Sidebar -->

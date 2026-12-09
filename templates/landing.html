@@ -22,10 +22,10 @@
     <div class="container position-relative py-5" data-aos="zoom-in">
         <h1 class="display-3 fw-bold text-gradient mb-4 mt-5">Rescue Food, Save The Planet</h1>
         <p class="lead mb-5 text-muted col-md-8 mx-auto fw-medium">Connect your surplus food with food recipients, orphanages, shelters, and volunteers. Powered by AI to optimize distribution and reduce carbon footprints.</p>
-        <div>
-            <a href="{% url 'donate_food' %}" class="btn btn-gradient btn-lg rounded-pill px-5 me-3 shadow mb-3">Donate Food</a>
-            <a href="{% url 'browse_food' %}" class="btn btn-outline-primary btn-lg rounded-pill px-5 bg-white me-3 mb-3 shadow-sm">Find Food</a>
-            <a href="#" class="btn btn-outline-secondary btn-lg rounded-pill px-5 bg-white mb-3 shadow-sm"><i class="fa-solid fa-play me-2"></i>Watch Demo</a>
+        <div class="d-flex flex-wrap justify-content-center gap-2 gap-md-3">
+            <a href="{% url 'donate_food' %}" class="btn btn-gradient btn-lg rounded-pill px-4 px-md-5 shadow">Donate Food</a>
+            <a href="{% url 'browse_food' %}" class="btn btn-outline-primary btn-lg rounded-pill px-4 px-md-5 bg-white shadow-sm">Find Food</a>
+            <a href="#" class="btn btn-outline-secondary btn-lg rounded-pill px-4 px-md-5 bg-white shadow-sm"><i class="fa-solid fa-play me-2"></i>Watch Demo</a>
         </div>
     </div>
 </section>
@@ -72,7 +72,7 @@
         
         <div class="row g-4">
             {% for donation in featured_donations %}
-            <div class="col-md-3" data-aos="fade-up" data-aos-delay="{{ forloop.counter }}00">
+            <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="{{ forloop.counter }}00">
                 <div class="card h-100 border-0 shadow-sm custom-card overflow-hidden rounded-4">
                     {% if donation.image %}
                     <img src="{{ donation.image.url }}" class="card-img-top" alt="{{ donation.food_name }}" style="height: 200px; object-fit: cover;">

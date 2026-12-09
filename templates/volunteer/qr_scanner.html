@@ -22,11 +22,11 @@
     <div class="col-lg-7 col-md-9 text-center" data-aos="zoom-in">
         <!-- Main Scanner Card -->
         <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-4">
-            <div class="card-header bg-dark text-white p-3 border-0 d-flex justify-content-between align-items-center">
+            <div class="card-header bg-dark text-white p-3 border-0 d-flex flex-wrap gap-2 justify-content-between align-items-center">
                 <span id="camera-status" class="small">
                     <i class="fa-solid fa-circle text-warning me-2" id="camera-dot"></i><span id="camera-status-text">Starting Camera...</span>
                 </span>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" id="switch-camera-btn" style="display: none;" onclick="switchCamera()">
                         <i class="fa-solid fa-camera-rotate me-1"></i>Flip Camera
                     </button>
@@ -35,7 +35,7 @@
             </div>
 
             <!-- Viewport container -->
-            <div class="card-body p-3 bg-black position-relative" style="min-height: 380px;">
+            <div class="card-body p-3 bg-black position-relative qr-viewport-body" style="min-height: 380px;">
                 <div id="qr-reader" class="rounded-3 overflow-hidden mx-auto" style="width: 100%; max-width: 480px;"></div>
                 
                 <!-- Loading & fallback overlay -->

@@ -46,6 +46,61 @@
 {% endblock %}
 
 {% block content %}
+<!-- Mobile Portal Top Strip & Quick Navigation (phones only) -->
+<div class="d-md-none mobile-portal-bar mobile-portal-bar-dark px-2 py-2 shadow-sm">
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-gradient rounded-pill px-3 fw-semibold flex-shrink-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminMobileSidebar" aria-controls="adminMobileSidebar">
+            <i class="fa-solid fa-bars me-1"></i>Menu
+        </button>
+        <div class="mobile-quick-pills flex-grow-1">
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'admin_home' %}active{% endif %}" href="{% url 'admin_home' %}"><i class="fa-solid fa-gauge-high"></i>Overview</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}" href="{% url 'admin_users' %}"><i class="fa-solid fa-users-gear"></i>Users</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}" href="{% url 'admin_deliveries' %}"><i class="fa-solid fa-route"></i>Deliveries</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'admin_priority_monitor' %}active{% endif %}" href="{% url 'admin_priority_monitor' %}"><i class="fa-solid fa-ranking-star"></i>Priority</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'admin_reward_management' %}active{% endif %}" href="{% url 'admin_reward_management' %}"><i class="fa-solid fa-trophy"></i>Rewards</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                <i class="fa-solid fa-bell"></i>Alerts{% if unread_notifications_count %} <span class="badge bg-danger rounded-pill">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Mobile Offcanvas Drawer (phones only) -->
+<div class="offcanvas offcanvas-start mobile-offcanvas sidebar-dark d-md-none" tabindex="-1" id="adminMobileSidebar" aria-labelledby="adminMobileSidebarLabel">
+    <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+        <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle d-inline-flex align-items-center justify-content-center shadow" style="width: 40px; height: 40px; background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+                <i class="fa-solid fa-shield-halved text-white"></i>
+            </div>
+            <div>
+                <h6 class="offcanvas-title fw-bold mb-0 text-white" id="adminMobileSidebarLabel">{{ user.username }}</h6>
+                <span class="badge rounded-pill px-2 py-0 text-white text-uppercase" style="background: #3b82f6; font-size: 0.62rem;">SYSTEM ADMIN</span>
+            </div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body px-0 py-3">
+        <nav class="nav flex-column sidebar-dark">
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_home' %}active{% endif %}" href="{% url 'admin_home' %}"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}" href="{% url 'admin_users' %}"><i class="fa-solid fa-users-gear"></i> Manage Users</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_deliveries' %}active{% endif %}" href="{% url 'admin_deliveries' %}"><i class="fa-solid fa-route"></i> Delivery Management</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_priority_monitor' %}active{% endif %}" href="{% url 'admin_priority_monitor' %}"><i class="fa-solid fa-ranking-star text-warning"></i> Priority Monitoring</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_reward_management' %}active{% endif %}" href="{% url 'admin_reward_management' %}"><i class="fa-solid fa-trophy text-success"></i> Reward Management</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_analytics' %}active{% endif %}" href="{% url 'admin_analytics' %}"><i class="fa-solid fa-brain"></i> AI Analytics</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'admin_recovery_monitor' %}active{% endif %}" href="{% url 'admin_recovery_monitor' %}"><i class="fa-solid fa-heart-pulse text-danger"></i> Recovery Monitor</a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
+                <i class="fa-solid fa-bell text-warning"></i> Notifications
+                {% if unread_notifications_count %}<span class="badge bg-danger rounded-pill ms-auto">{{ unread_notifications_count }}</span>{% endif %}
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.url_name == 'user_profile' %}active{% endif %}" href="{% url 'user_profile' %}"><i class="fa-solid fa-user-gear"></i> Profile</a>
+            <form action="{% url 'logout' %}" method="post" class="mt-3">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-link border-0 bg-transparent w-100 text-start text-danger"><i class="fa-solid fa-power-off"></i> Logout</button>
+            </form>
+        </nav>
+    </div>
+</div>
+
 <div class="container-fluid p-0">
     <div class="row g-0">
         <!-- Sidebar -->
