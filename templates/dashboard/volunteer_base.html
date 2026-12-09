@@ -35,58 +35,17 @@
 
 {% block content %}
 <style>
-    /* Always-active sidebar styles for volunteer portal */
-    .sidebar {
-        min-height: calc(100vh - 76px);
-        background: #1e293b !important;
-        border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-        position: sticky;
-        top: 76px;
-        z-index: 100;
-        box-shadow: 2px 0 15px rgba(0, 0, 0, 0.15) !important;
-    }
+    /* Glossy sapphire portal card styling (sidebar colors handled cleanly by style.css) */
     .volunteer-profile-card {
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(186, 230, 253, 0.2);
         border-radius: 16px;
         padding: 18px 12px;
         margin: 0 12px 24px 12px;
         text-align: center;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    }
-    .sidebar-link {
-        display: flex !important;
-        align-items: center !important;
-        padding: 0.85rem 1.4rem !important;
-        color: #94a3b8 !important;
-        text-decoration: none !important;
-        font-weight: 500 !important;
-        font-size: 0.92rem !important;
-        transition: all 0.2s ease !important;
-        border-radius: 0 50px 50px 0 !important;
-        margin-right: 1rem !important;
-        margin-bottom: 0.35rem !important;
-    }
-    .sidebar-link i {
-        width: 24px !important;
-        margin-right: 12px !important;
-        font-size: 1.05rem !important;
-    }
-    .sidebar-link:hover {
-        background-color: rgba(16, 185, 129, 0.15) !important;
-        color: #34d399 !important;
-        font-weight: 600 !important;
-        transform: translateX(4px);
-    }
-    .sidebar-link.active {
-        background: linear-gradient(90deg, rgba(16, 185, 129, 0.25), rgba(16, 185, 129, 0.06)) !important;
-        color: #34d399 !important;
-        font-weight: 700 !important;
-        border-left: 4px solid #10b981 !important;
-    }
-    .sidebar-link.text-danger:hover {
-        background-color: rgba(239, 68, 68, 0.15) !important;
-        color: #ef4444 !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 6px 18px rgba(0, 0, 0, 0.16);
     }
 </style>
 
