@@ -633,11 +633,15 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
         font-size: 0.78rem;
     }
     .navbar .navbar-brand {
-        margin-left: 72px;
-        font-size: 1rem;
+        margin-left: 68px;
+        font-size: 0.98rem;
         white-space: nowrap;
+        flex-shrink: 1;
+        min-width: 0;
     }
     .navbar-collapse#navbarNav {
+        flex-basis: 100% !important;
+        width: 100% !important;
         background: var(--card-bg);
         border: 1px solid var(--glass-border);
         border-radius: 16px;
