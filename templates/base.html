@@ -24,25 +24,24 @@
     
     <!-- Custom CSS -->
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3.3">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=4.1">
     
     {% block extra_css %}{% endblock %}
 </head>
 <body>
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg fixed-top glass-nav">
-        <!-- Corner Navigation Controls (Previous Page / Come Back) -->
-        <div class="corner-nav-group" role="group" aria-label="Page navigation controls">
-            <button type="button" class="corner-nav-btn" onclick="smartGoBack()" title="Previous Page (Go Back)" aria-label="Previous Page">
-                <i class="fa-solid fa-arrow-left"></i>
-            </button>
-            <span class="corner-nav-divider" aria-hidden="true"></span>
-            <button type="button" class="corner-nav-btn" onclick="smartGoForward()" title="Come Back (Go Forward)" aria-label="Come Back">
-                <i class="fa-solid fa-arrow-right"></i>
-            </button>
-        </div>
-
-        <div class="container d-flex align-items-center flex-wrap">
+        <div class="container-fluid px-3 px-xl-4 d-flex align-items-center flex-wrap flex-lg-nowrap">
+            <!-- Corner Navigation Controls (inline flex, zero overlap) -->
+            <div class="corner-nav-group me-2" role="group" aria-label="Page navigation controls">
+                <button type="button" class="corner-nav-btn" onclick="smartGoBack()" title="Previous Page (Go Back)" aria-label="Previous Page">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <span class="corner-nav-divider" aria-hidden="true"></span>
+                <button type="button" class="corner-nav-btn" onclick="smartGoForward()" title="Come Back (Go Forward)" aria-label="Come Back">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
             <a class="navbar-brand fw-bold text-gradient mb-0 me-auto me-lg-3" href="/">
                 <i class="fa-solid fa-seedling me-1 me-sm-2 text-warning"></i>FoodBridge AI
             </a>
@@ -136,8 +135,8 @@
                     <li class="nav-item"><a class="nav-link landing-section-link" href="/#contact" data-section="contact">Contact</a></li>
 
                     {% if user.is_authenticated %}
-                        <li class="nav-item ms-lg-3 mt-1 mt-lg-0">
-                            <a class="nav-link btn btn-gold-shiny rounded-pill px-3 py-1 text-center fw-bold" href="{% url 'dashboard_home' %}">Dashboard</a>
+                        <li class="nav-item ms-lg-2 mt-1 mt-lg-0">
+                            <a class="btn btn-gold-shiny btn-sm rounded-pill px-3 py-1 text-center fw-bold d-block d-lg-inline-block" href="{% url 'dashboard_home' %}">Dashboard</a>
                         </li>
                         <li class="nav-item d-sm-none mt-1">
                             <a class="nav-link" href="{% url 'user_profile' %}"><i class="fa-solid fa-circle-user me-2 text-warning"></i>My Profile</a>
