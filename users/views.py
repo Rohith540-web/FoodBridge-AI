@@ -171,7 +171,13 @@ def resend_otp_view(request):
 
 def login_view(request):
     if request.method == 'POST':
-        form = AuthenticationForm(data=request.POST)
+        post_data = request.POST.copy()
+        identifier = (post_data.get('username') or '').strip()
+        if '@' in identifier:
+            matched_user = CustomUser.objects.filter(email__iexact=identifier, is_active=True).first()
+            if matched_user:
+                post_data['username'] = matched_user.username
+        form = AuthenticationForm(data=post_data)
         if form.is_valid():
             user = form.get_user()
             login(request, user)
@@ -181,6 +187,289 @@ def login_view(request):
     else:
         form = AuthenticationForm()
     return render(request, 'users/login.html', {'form': form})
+
+
+def forgot_password_view(request):
+    """Two-step OTP password reset using email or username."""
+    from django.contrib import messages
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    from django.db.models import Q
+    from django.utils import timezone
+
+    is_console_mode = settings.EMAIL_BACKEND.endswith('console.EmailBackend')
+    reset_user_id = request.session.get('password_reset_user_id')
+    reset_user = CustomUser.objects.filter(id=reset_user_id, is_active=True).first() if reset_user_id else None
+
+    if request.method == 'POST':
+        step = request.POST.get('step', 'request')
+        if step == 'cancel':
+            request.session.pop('password_reset_user_id', None)
+            return redirect('login')
+
+        if step == 'request':
+            identifier = (request.POST.get('identifier') or '').strip()
+            user = CustomUser.objects.filter(is_active=True).filter(
+                Q(username__iexact=identifier) | Q(email__iexact=identifier)
+            ).first()
+            if not user:
+                messages.error(request, 'No active account found with that username or email.')
+                return render(request, 'users/forgot_password.html', {'step': 'request'})
+
+            otp_code = get_random_string(length=6, allowed_chars='0123456789')
+            verification, _ = OTPVerification.objects.update_or_create(
+                user=user, defaults={'otp': otp_code}
+            )
+            verification.created_at = timezone.now()
+            verification.save()
+
+            try:
+                send_mail(
+                    'FoodBridge AI - Password Reset OTP',
+                    f'Your 6-digit password reset code is: {otp_code}\n\nThis code is valid for 10 minutes.',
+                    settings.DEFAULT_FROM_EMAIL,
+                    [user.email],
+                    fail_silently=False,
+                )
+            except Exception as exc:
+                print(f"[EMAIL WARNING] Could not send password reset email: {exc}")
+
+            request.session['password_reset_user_id'] = user.id
+            messages.success(request, f'A 6-digit password reset OTP has been sent to {user.email}.')
+            return render(request, 'users/forgot_password.html', {
+                'step': 'verify',
+                'user_email': user.email,
+                'debug_otp': otp_code if is_console_mode else '',
+                'is_console_mode': is_console_mode,
+            })
+
+        if step == 'verify':
+            if not reset_user:
+                messages.error(request, 'Password reset session expired. Please request a new OTP.')
+                return redirect('forgot_password')
+
+            otp_entered = (request.POST.get('otp') or '').strip()
+            new_password = request.POST.get('new_password') or ''
+            confirm_password = request.POST.get('confirm_password') or ''
+            verification = OTPVerification.objects.filter(user=reset_user).first()
+
+            if not verification or verification.otp != otp_entered or not verification.is_valid():
+                messages.error(request, 'Invalid or expired OTP code.')
+                return render(request, 'users/forgot_password.html', {
+                    'step': 'verify',
+                    'user_email': reset_user.email,
+                    'debug_otp': verification.otp if (verification and is_console_mode) else '',
+                    'is_console_mode': is_console_mode,
+                })
+
+            if new_password != confirm_password:
+                messages.error(request, 'Passwords do not match.')
+                return render(request, 'users/forgot_password.html', {
+                    'step': 'verify',
+                    'user_email': reset_user.email,
+                    'debug_otp': verification.otp if is_console_mode else '',
+                    'is_console_mode': is_console_mode,
+                })
+
+            try:
+                validate_password(new_password, user=reset_user)
+            except ValidationError as exc:
+                messages.error(request, ' '.join(exc.messages))
+                return render(request, 'users/forgot_password.html', {
+                    'step': 'verify',
+                    'user_email': reset_user.email,
+                    'debug_otp': verification.otp if is_console_mode else '',
+                    'is_console_mode': is_console_mode,
+                })
+
+            reset_user.set_password(new_password)
+            reset_user.save()
+            verification.delete()
+            request.session.pop('password_reset_user_id', None)
+            messages.success(request, 'Password updated successfully! Please sign in with your new password.')
+            return redirect('login')
+
+    if reset_user:
+        verification = OTPVerification.objects.filter(user=reset_user).first()
+        return render(request, 'users/forgot_password.html', {
+            'step': 'verify',
+            'user_email': reset_user.email,
+            'debug_otp': verification.otp if (verification and is_console_mode) else '',
+            'is_console_mode': is_console_mode,
+        })
+
+    return render(request, 'users/forgot_password.html', {'step': 'request'})
+
+
+def _get_google_redirect_uri(request):
+    from django.urls import reverse
+    return request.build_absolute_uri(reverse('google_callback'))
+
+
+def google_login_view(request):
+    """Redirect to Google OAuth 2.0 consent screen or show config guide if keys are unset."""
+    import secrets
+    from urllib.parse import urlencode
+
+    client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '')
+    client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '')
+    if not client_id or not client_secret:
+        return render(request, 'users/google_setup.html', {
+            'callback_uri': _get_google_redirect_uri(request),
+        })
+
+    state = secrets.token_urlsafe(32)
+    request.session['google_oauth_state'] = state
+    params = urlencode({
+        'client_id': client_id,
+        'redirect_uri': _get_google_redirect_uri(request),
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'prompt': 'select_account',
+    })
+    return redirect(f'https://accounts.google.com/o/oauth2/v2/auth?{params}')
+
+
+def google_callback_view(request):
+    """Handle Google OAuth 2.0 callback, exchange token, and log in or onboard user."""
+    import json
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+    from django.contrib import messages
+
+    error = request.GET.get('error')
+    if error:
+        messages.error(request, f'Google sign-in was cancelled or denied ({error}).')
+        return redirect('login')
+
+    state = request.GET.get('state', '')
+    expected_state = request.session.pop('google_oauth_state', '')
+    if not state or not expected_state or state != expected_state:
+        messages.error(request, 'Invalid Google login state. Please try again.')
+        return redirect('login')
+
+    code = request.GET.get('code', '')
+    client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '')
+    client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '')
+    if not code or not client_id or not client_secret:
+        messages.error(request, 'Google login configuration is incomplete.')
+        return redirect('login')
+
+    try:
+        token_payload = urlencode({
+            'code': code,
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'redirect_uri': _get_google_redirect_uri(request),
+            'grant_type': 'authorization_code',
+        }).encode('utf-8')
+        token_req = Request(
+            'https://oauth2.googleapis.com/token',
+            data=token_payload,
+            headers={'Content-Type': 'application/x-www-form-urlencoded'},
+        )
+        with urlopen(token_req, timeout=15) as resp:
+            token_data = json.loads(resp.read().decode('utf-8'))
+
+        access_token = token_data.get('access_token')
+        if not access_token:
+            raise ValueError('No access token returned by Google.')
+
+        userinfo_req = Request(
+            'https://openidconnect.googleapis.com/v1/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+        )
+        with urlopen(userinfo_req, timeout=15) as resp:
+            profile = json.loads(resp.read().decode('utf-8'))
+    except Exception as exc:
+        messages.error(request, f'Could not complete Google sign-in: {exc}')
+        return redirect('login')
+
+    email = (profile.get('email') or '').strip().lower()
+    if not email or not profile.get('email_verified', False):
+        messages.error(request, 'Google account email must be verified to sign in.')
+        return redirect('login')
+
+    existing_user = CustomUser.objects.filter(email__iexact=email, is_active=True).first()
+    if existing_user:
+        login(request, existing_user)
+        if existing_user.is_superuser or existing_user.is_staff:
+            return redirect('admin_home')
+        return redirect('dashboard_home')
+
+    request.session['google_pending_profile'] = {
+        'email': email,
+        'first_name': (profile.get('given_name') or '')[:30],
+        'last_name': (profile.get('family_name') or '')[:30],
+        'name': (profile.get('name') or email.split('@')[0])[:60],
+    }
+    return redirect('google_select_role')
+
+
+def google_select_role_view(request):
+    """Complete first-time Google user onboarding by choosing Donor, Food Recipient, or Volunteer."""
+    import re
+    from django.contrib import messages
+
+    pending = request.session.get('google_pending_profile')
+    if not pending:
+        return redirect('login')
+
+    if request.method == 'POST':
+        role = request.POST.get('role', 'DONOR')
+        if role not in ('DONOR', 'NGO', 'VOLUNTEER'):
+            role = 'DONOR'
+
+        email = pending['email']
+        # Clean up stale unverified registrations with same email before creating active Google user
+        CustomUser.objects.filter(is_active=False, email__iexact=email).delete()
+
+        base_username = re.sub(r'[^a-zA-Z0-9_]', '', email.split('@')[0]) or 'user'
+        username = base_username[:24]
+        suffix = 1
+        while CustomUser.objects.filter(username__iexact=username).exists():
+            username = f'{base_username[:20]}_{suffix}'
+            suffix += 1
+
+        user = CustomUser(
+            username=username,
+            email=email,
+            first_name=pending.get('first_name', ''),
+            last_name=pending.get('last_name', ''),
+            role=role,
+            is_active=True,
+        )
+        user.set_unusable_password()
+        user.save()
+
+        if role == 'DONOR':
+            DonorProfile.objects.create(user=user, organization_name=pending.get('name', username))
+        elif role == 'NGO':
+            org_name = (request.POST.get('organization_name') or '').strip() or pending.get('name', username)
+            recipient_type = request.POST.get('recipient_type', 'NGO')
+            num_beneficiaries = int(request.POST.get('num_beneficiaries', 0) or 0)
+            NgoProfile.objects.create(
+                user=user,
+                organization_name=org_name,
+                recipient_type=recipient_type,
+                num_beneficiaries=num_beneficiaries,
+            )
+        else:
+            VolunteerProfile.objects.create(user=user)
+
+        from notifications.models import Notification
+        Notification.objects.create(
+            user=user,
+            title='Welcome to FoodBridge AI!',
+            message=f'Signed in with Google as {user.get_role_display()}. Please add your phone number and GPS location in Profile.',
+        )
+        request.session.pop('google_pending_profile', None)
+        login(request, user)
+        messages.success(request, f'Welcome, {user.username}! Your {user.get_role_display()} account is ready.')
+        return redirect('dashboard_home')
+
+    return render(request, 'users/google_role.html', {'pending': pending})
 
 
 def logout_view(request):

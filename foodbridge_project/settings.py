@@ -155,6 +155,10 @@ else:
 
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'noreply@foodbridge.ai')
 
+# Google OAuth 2.0 (set GOOGLE_OAUTH_CLIENT_ID & GOOGLE_OAUTH_CLIENT_SECRET in environment)
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
+
 # Use friendly 403 page instead of Django debug CSRF screen
 CSRF_FAILURE_VIEW = 'foodbridge_project.views.csrf_failure'
 

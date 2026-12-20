@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}Google Sign-In Setup - FoodBridge AI{% endblock %}
+
+{% block content %}
+<div class="container px-3 px-sm-4 py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+            <div class="glass-card mt-3">
+                <div class="text-center mb-3">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="36" class="mb-2">
+                    <h3 class="fw-bold">Google Sign-In Configuration Needed</h3>
+                    <p class="text-muted small">Google OAuth 2.0 integration is built and ready, but your Google Cloud OAuth credentials have not been added to this server's environment variables yet.</p>
+                </div>
+
+                <div class="alert alert-info small rounded-4">
+                    <div class="fw-bold mb-2"><i class="fa-solid fa-sliders me-1"></i>To activate "Continue with Google" in 2 minutes:</div>
+                    <ol class="mb-0 ps-3">
+                        <li>Open <strong>Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials</strong> and create an <strong>OAuth 2.0 Client ID (Web application)</strong>.</li>
+                        <li>Add this exact Authorized Redirect URI:
+                            <div class="mt-1 mb-1"><code class="px-2 py-1 rounded bg-white text-dark border d-inline-block">{{ callback_uri }}</code></div>
+                        </li>
+                        <li>Set these two environment variables in Render (or your local terminal):
+                            <div class="mt-1 font-monospace"><code>GOOGLE_OAUTH_CLIENT_ID</code> &amp; <code>GOOGLE_OAUTH_CLIENT_SECRET</code></div>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+                    <a href="{% url 'login' %}" class="btn btn-gold-shiny rounded-pill px-4 fw-bold"><i class="fa-solid fa-arrow-left me-1"></i>Back to Login</a>
+                    <a href="{% url 'select_role' %}" class="btn btn-outline-gold rounded-pill px-4 fw-semibold">Register with Email</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

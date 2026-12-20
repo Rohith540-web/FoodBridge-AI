@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}Select Role - Google Sign-In - FoodBridge AI{% endblock %}
+
+{% block content %}
+<div class="container px-3 px-sm-4 py-4 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="glass-card mt-3">
+                <div class="text-center mb-4">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="32" class="mb-2">
+                    <h3 class="fw-bold">Complete Your Profile</h3>
+                    <p class="text-muted small mb-0">Signed in as <strong>{{ pending.email }}</strong>. Choose how you will use FoodBridge AI:</p>
+                </div>
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Account Role</label>
+                        <select name="role" id="google_role_select" class="form-select" required>
+                            <option value="DONOR">Food Donor (Restaurant / Hotel / Individual)</option>
+                            <option value="NGO">Food Recipient (NGO / Orphanage / Shelter)</option>
+                            <option value="VOLUNTEER">Volunteer (Food Delivery Hero)</option>
+                        </select>
+                    </div>
+
+                    <div id="google-ngo-fields" style="display: none;">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Organisation Category</label>
+                            <select name="recipient_type" class="form-select">
+                                <option value="NGO">NGO</option>
+                                <option value="ORPHANAGE">Orphanage</option>
+                                <option value="OLD_AGE_HOME">Old Age Home</option>
+                                <option value="HOMELESS_SHELTER">Homeless Shelter</option>
+                                <option value="COMMUNITY_KITCHEN">Community Kitchen</option>
+                                <option value="SCHOOL">Eligible School</option>
+                                <option value="FOOD_BANK">Food Bank</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Organisation Name</label>
+                            <input type="text" name="organization_name" class="form-control" placeholder="e.g. Hope Foundation">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">People Served Daily</label>
+                            <input type="number" name="num_beneficiaries" class="form-control" value="50" min="1">
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-gold-shiny btn-lg rounded-pill fw-bold">Continue to Dashboard</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const sel = document.getElementById('google_role_select');
+        const ngoBox = document.getElementById('google-ngo-fields');
+        function toggleNgo() {
+            ngoBox.style.display = sel.value === 'NGO' ? 'block' : 'none';
+        }
+        sel.addEventListener('change', toggleNgo);
+        toggleNgo();
+    });
+</script>
+{% endblock %}

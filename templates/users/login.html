@@ -37,6 +37,15 @@
                 <form method="post" autocomplete="on">
                     {% csrf_token %}
 
+                    {% if messages %}
+                        {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm rounded-3 py-2 small" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                        {% endfor %}
+                    {% endif %}
+
                     {% if form.errors %}
                         <div class="alert alert-danger shadow-sm rounded-3">
                             <i class="fa-solid fa-circle-exclamation me-2"></i>Invalid username or password.
@@ -63,18 +72,18 @@
                             <input type="checkbox" class="form-check-input" id="rememberMe">
                             <label class="form-check-label text-muted small" for="rememberMe">Remember Me</label>
                         </div>
-                        <a href="#" class="text-decoration-none fw-semibold small" style="color: var(--primary-color);">Forgot Password?</a>
+                        <a href="{% url 'forgot_password' %}" class="text-decoration-none fw-semibold small text-warning">Forgot Password?</a>
                     </div>
                     
                     <div class="d-grid gap-2 mb-3">
-                        <button type="submit" class="btn btn-gradient btn-lg rounded-pill shadow-sm">Login</button>
+                        <button type="submit" class="btn btn-gold-shiny btn-lg rounded-pill shadow-sm fw-bold">Login</button>
                     </div>
                     
                     <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-outline-secondary btn-lg rounded-pill bg-white shadow-sm d-flex justify-content-center align-items-center">
+                        <a href="{% url 'google_login' %}" class="btn btn-outline-gold btn-lg rounded-pill shadow-sm d-flex justify-content-center align-items-center fw-semibold">
                             <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="20" class="me-2">
                             Continue with Google
-                        </button>
+                        </a>
                     </div>
                 </form>
                 
