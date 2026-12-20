@@ -14,6 +14,7 @@ from .forms import DonationForm
 from .models import Donation
 from ai_module.priority import recalculate_donation_priority, is_food_safe_eligible
 from users.models import CustomUser
+from users.utils import admin_verified_required
 from notifications.models import Notification
 
 
@@ -25,6 +26,7 @@ def _notify_admins(title, message):
 
 
 @login_required
+@admin_verified_required(redirect_to='dashboard_home')
 def create_donation(request):
     if request.user.role != 'DONOR':
         return redirect('dashboard_home')
@@ -202,6 +204,7 @@ def donate_food_redirect(request):
 
 
 @login_required
+@admin_verified_required(redirect_to='donation_history')
 def edit_donation(request, donation_id):
     donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
     if not donation.is_editable:
@@ -238,6 +241,7 @@ def edit_donation(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='donation_history')
 def cancel_donation(request, donation_id):
     if request.user.role != 'DONOR':
         return redirect('dashboard_home')
@@ -282,6 +286,7 @@ def cancel_donation(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='donation_history')
 def approve_collection_request(request, donation_id):
     """Donor approves a Food Recipient's Self-Collection request (Workflow 11)."""
     if request.user.role != 'DONOR':
@@ -333,6 +338,7 @@ def approve_collection_request(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='donation_history')
 def reject_collection_request(request, donation_id):
     """Donor declines a Food Recipient's Self-Collection request and releases donation."""
     if request.user.role != 'DONOR':
@@ -362,6 +368,7 @@ def reject_collection_request(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='donation_history')
 def delete_donation(request, donation_id):
     donation = get_object_or_404(Donation, id=donation_id, donor=request.user)
     if request.method == 'POST':
@@ -387,6 +394,7 @@ def delete_donation(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='donation_history')
 def cancel_donation_reservation(request, donation_id):
     if request.user.role != 'DONOR':
         return redirect('dashboard_home')

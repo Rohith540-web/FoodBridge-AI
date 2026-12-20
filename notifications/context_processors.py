@@ -14,8 +14,14 @@ def classify_notification(notif):
 
 
 def notification_summary(request):
+    from users.utils import is_user_admin_verified
+
     if not getattr(request, 'user', None) or not request.user.is_authenticated:
-        return {'unread_notifications_count': 0, 'recent_notifications': []}
+        return {
+            'unread_notifications_count': 0,
+            'recent_notifications': [],
+            'user_admin_verified': False,
+        }
 
     qs = Notification.objects.filter(user=request.user).order_by('-created_at')
     unread_count = qs.filter(is_read=False).count()
@@ -30,4 +36,5 @@ def notification_summary(request):
     return {
         'unread_notifications_count': unread_count,
         'recent_notifications': recent,
+        'user_admin_verified': is_user_admin_verified(request.user),
     }

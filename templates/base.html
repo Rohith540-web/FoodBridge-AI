@@ -202,6 +202,39 @@
     </div>
     {% endif %}
 
+    {% if user.is_authenticated and not user_admin_verified %}
+    <!-- Centered Admin Approval Required Modal for Unverified Logged-In Accounts -->
+    <div class="modal fade" id="adminApprovalModal" tabindex="-1" aria-labelledby="adminApprovalModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="adminApprovalModalLabel">
+                        <i class="fa-solid fa-user-clock text-warning me-2"></i>Admin Approval Required
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 64px; height: 64px; background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(220, 38, 38, 0.2)); border: 1.5px solid rgba(251, 191, 36, 0.55);">
+                        <i class="fa-solid fa-shield-halved fs-3 text-warning"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2">View-Only Access Until Approved</h5>
+                    <p class="text-muted small mb-4" id="adminApprovalMsg">
+                        You can view all FoodBridge AI features, but starting or controlling donations, requests, or deliveries requires verification from a System Admin.
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'user_profile' %}" class="btn btn-gold-shiny rounded-pill fw-bold">
+                            <i class="fa-solid fa-id-card me-2"></i>Check My Profile &amp; Status
+                        </a>
+                        <button type="button" class="btn btn-outline-gold rounded-pill fw-semibold" data-bs-dismiss="modal">
+                            Continue Viewing
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
@@ -270,14 +303,18 @@
             const msgEl = document.getElementById('authModalMessage');
             const loginLink = document.getElementById('authModalLoginLink');
 
-            window.showAuthRequiredModal = function(featureName, nextUrl) {
+            window.showAuthRequiredModal = function(featureName, nextUrl, customMsg) {
                 if (titleEl) {
-                    titleEl.textContent = featureName ? ('Register or Login for ' + featureName) : 'Sign In to Continue';
+                    titleEl.textContent = customMsg
+                        ? (featureName || 'Registration Required')
+                        : (featureName ? ('Register or Login for ' + featureName) : 'Sign In to Continue');
                 }
                 if (msgEl) {
-                    msgEl.textContent = featureName
-                        ? ('To access "' + featureName + '", please register your FoodBridge AI account or log in first.')
-                        : 'You need a registered FoodBridge AI account to use this feature. Please register or log in.';
+                    msgEl.textContent = customMsg
+                        ? customMsg
+                        : (featureName
+                            ? ('To access "' + featureName + '", please register your FoodBridge AI account or log in first.')
+                            : 'You need a registered FoodBridge AI account to use this feature. Please register or log in.');
                 }
                 if (loginLink) {
                     loginLink.href = nextUrl ? ("{% url 'login' %}?next=" + encodeURIComponent(nextUrl)) : "{% url 'login' %}";
@@ -301,6 +338,29 @@
                 window.showAuthRequiredModal('this Protected Feature', nextParam);
             }
         })();
+
+        {% if user.is_authenticated and not user_admin_verified %}
+        // Lock operational controls for unverified accounts (allow viewing, popup on action)
+        (function() {
+            const modalEl = document.getElementById('adminApprovalModal');
+            if (!modalEl || typeof bootstrap === 'undefined') return;
+            const approvalModal = new bootstrap.Modal(modalEl);
+            const mainEl = document.querySelector('main.main-content');
+            if (mainEl) {
+                mainEl.addEventListener('submit', function(e) {
+                    const form = e.target;
+                    const action = (form.getAttribute('action') || '').toLowerCase();
+                    const path = window.location.pathname.toLowerCase();
+                    if (action.includes('logout') || action.includes('notifications') || path.includes('/users/profile')) {
+                        return;
+                    }
+                    e.preventDefault();
+                    e.stopPropagation();
+                    approvalModal.show();
+                }, true);
+            }
+        })();
+        {% endif %}
     </script>
     
     {% block extra_js %}{% endblock %}

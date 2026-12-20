@@ -318,6 +318,7 @@ def admin_user_action(request, user_id, action):
             target_user.volunteer_profile.save()
         messages.success(request, f"User {target_user.username} approved and verified.")
     elif action == 'verify':
+        from notifications.models import Notification
         if hasattr(target_user, 'ngo_profile'):
             target_user.ngo_profile.is_verified = True
             target_user.ngo_profile.save()
@@ -330,11 +331,24 @@ def admin_user_action(request, user_id, action):
             target_user.volunteer_profile.is_verified = True
             target_user.volunteer_profile.save()
             messages.success(request, f"Volunteer '{target_user.username}' successfully verified.")
+        Notification.objects.create(
+            user=target_user,
+            title="Account Approved by Admin!",
+            message="Your account has been verified by a System Admin. You now have full access to start and control all FoodBridge AI workflows."
+        )
     elif action == 'unverify':
         if hasattr(target_user, 'ngo_profile'):
             target_user.ngo_profile.is_verified = False
             target_user.ngo_profile.save()
             messages.warning(request, f"Organisation '{target_user.username}' marked as unverified.")
+        elif hasattr(target_user, 'donor_profile'):
+            target_user.donor_profile.is_verified = False
+            target_user.donor_profile.save()
+            messages.warning(request, f"Donor '{target_user.username}' marked as unverified.")
+        elif hasattr(target_user, 'volunteer_profile'):
+            target_user.volunteer_profile.is_verified = False
+            target_user.volunteer_profile.save()
+            messages.warning(request, f"Volunteer '{target_user.username}' marked as unverified.")
     elif action == 'make_admin':
         if request.method == 'POST':
             target_user.role = 'ADMIN'

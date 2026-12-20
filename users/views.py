@@ -170,13 +170,34 @@ def resend_otp_view(request):
 
 
 def login_view(request):
+    from django.db.models import Q
+
+    extra_context = {}
     if request.method == 'POST':
         post_data = request.POST.copy()
         identifier = (post_data.get('username') or '').strip()
-        if '@' in identifier:
-            matched_user = CustomUser.objects.filter(email__iexact=identifier, is_active=True).first()
-            if matched_user:
-                post_data['username'] = matched_user.username
+        matched_user = CustomUser.objects.filter(
+            Q(username__iexact=identifier) | Q(email__iexact=identifier)
+        ).first() if identifier else None
+
+        if identifier and not matched_user:
+            form = AuthenticationForm(data=post_data)
+            extra_context['unregistered_attempt'] = True
+            extra_context['attempted_identifier'] = identifier
+            return render(request, 'users/login.html', {'form': form, **extra_context})
+
+        if matched_user and not matched_user.is_active:
+            form = AuthenticationForm(data=post_data)
+            if OTPVerification.objects.filter(user=matched_user).exists():
+                extra_context['incomplete_registration'] = True
+            else:
+                extra_context['account_suspended'] = True
+            extra_context['attempted_identifier'] = identifier
+            return render(request, 'users/login.html', {'form': form, **extra_context})
+
+        if matched_user and '@' in identifier:
+            post_data['username'] = matched_user.username
+
         form = AuthenticationForm(data=post_data)
         if form.is_valid():
             user = form.get_user()
@@ -186,7 +207,7 @@ def login_view(request):
             return redirect('dashboard_home')
     else:
         form = AuthenticationForm()
-    return render(request, 'users/login.html', {'form': form})
+    return render(request, 'users/login.html', {'form': form, **extra_context})
 
 
 def forgot_password_view(request):

@@ -103,7 +103,6 @@
         const input = document.getElementById(targetId) || btn.parentElement.querySelector('input');
         if (!input) return;
         const icon = btn.querySelector('i');
-        
         if (input.type === 'password') {
             input.type = 'text';
             if (icon) {
@@ -121,6 +120,35 @@
         }
     }
 
+    document.addEventListener('DOMContentLoaded', function() {
+        {% if unregistered_attempt %}
+            if (window.showAuthRequiredModal) {
+                window.showAuthRequiredModal(
+                    'Account Not Registered',
+                    '',
+                    'No registered FoodBridge AI account was found for "{{ attempted_identifier|escapejs }}". Please complete registration first before logging in.'
+                );
+            }
+        {% elif incomplete_registration %}
+            if (window.showAuthRequiredModal) {
+                window.showAuthRequiredModal(
+                    'Registration Incomplete',
+                    '',
+                    'Your registration for "{{ attempted_identifier|escapejs }}" is incomplete (OTP not verified). Please register again or complete verification.'
+                );
+            }
+        {% elif account_suspended %}
+            if (window.showAuthRequiredModal) {
+                window.showAuthRequiredModal(
+                    'Admin Access Required',
+                    '',
+                    'Your account "{{ attempted_identifier|escapejs }}" is currently suspended or awaiting Admin approval.'
+                );
+            }
+        {% endif %}
+    });
+</script>
+<script>
     document.addEventListener("DOMContentLoaded", function() {
         let inputs = document.querySelectorAll('input[type="text"], input[type="password"]');
         inputs.forEach(input => {

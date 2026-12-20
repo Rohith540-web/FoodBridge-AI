@@ -7,6 +7,7 @@ from django.utils import timezone
 from donations.models import Donation
 from notifications.models import Notification
 from users.models import CustomUser
+from users.utils import admin_verified_required
 from volunteer.models import Delivery, DeliveryRecoveryLog
 from volunteer.rewards_service import award_volunteer_delivery_reward
 from ai_module.priority import (
@@ -85,6 +86,7 @@ def ngo_map_view(request):
 
 
 @login_required
+@admin_verified_required(redirect_to='ngo_map_view')
 def reserve_donation(request, donation_id):
     if request.user.role != 'NGO':
         return redirect('dashboard_home')
@@ -225,6 +227,7 @@ def reserve_donation(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='ngo_reservations')
 def cancel_reservation(request, reservation_id):
     if request.user.role != 'NGO':
         return redirect('dashboard_home')
@@ -265,6 +268,7 @@ def cancel_reservation(request, reservation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='ngo_reservations')
 def assign_volunteer(request, reservation_id):
     if request.user.role != 'NGO':
         return redirect('dashboard_home')
@@ -388,6 +392,7 @@ def _complete_recipient_handover(request, donation, reservation):
 
 
 @login_required
+@admin_verified_required(redirect_to='ngo_reservations')
 def confirm_pickup(request, donation_id):
     if request.user.role != 'NGO':
         return redirect('dashboard_home')
@@ -454,6 +459,7 @@ def ngo_track_volunteer(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='ngo_reservations')
 def qr_scanner(request, donation_id):
     if request.user.role != 'NGO':
         return redirect('dashboard_home')
@@ -490,6 +496,7 @@ def qr_scanner(request, donation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='create_food_request')
 def create_food_request(request):
     """My Food Requirements: Create or update the recipient's active requirement record without duplicates."""
     if request.user.role != 'NGO':

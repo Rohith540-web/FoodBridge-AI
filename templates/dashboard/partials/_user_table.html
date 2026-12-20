@@ -128,6 +128,42 @@
                                 </button>
                             </form>
                             {% endif %}
+                        {% elif u.role == 'DONOR' and u.donor_profile %}
+                            {% if not u.donor_profile.is_verified %}
+                            <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Donor">
+                                    <i class="fa-solid fa-certificate me-1"></i>Verify
+                                </button>
+                            </form>
+                            {% else %}
+                            <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
+                                    <i class="fa-solid fa-xmark me-1"></i>Unverify
+                                </button>
+                            </form>
+                            {% endif %}
+                        {% elif u.role == 'VOLUNTEER' and u.volunteer_profile %}
+                            {% if not u.volunteer_profile.is_verified %}
+                            <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Volunteer">
+                                    <i class="fa-solid fa-certificate me-1"></i>Verify
+                                </button>
+                            </form>
+                            {% else %}
+                            <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
+                                    <i class="fa-solid fa-xmark me-1"></i>Unverify
+                                </button>
+                            </form>
+                            {% endif %}
                         {% endif %}
 
                         {% if u.role != 'ADMIN' and not u.is_superuser %}

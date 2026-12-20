@@ -8,6 +8,7 @@ from django.db.models import Q, Sum, Count
 from .models import Delivery, DeliveryRecoveryLog, VolunteerRejection, VolunteerRewardTransaction
 from donations.models import Donation
 from users.models import CustomUser
+from users.utils import admin_verified_required
 from notifications.models import Notification
 from ai_module.priority import compute_priority_breakdown, haversine_km
 from .rewards_service import award_volunteer_delivery_reward, preview_expected_reward
@@ -151,6 +152,7 @@ def volunteer_deliveries(request):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def toggle_availability(request):
     if request.user.role != 'VOLUNTEER':
         return redirect('dashboard_home')
@@ -165,6 +167,7 @@ def toggle_availability(request):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def accept_delivery(request, reservation_id):
     if request.user.role != 'VOLUNTEER':
         return redirect('dashboard_home')
@@ -256,6 +259,7 @@ def accept_delivery(request, reservation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def reject_open_task(request, reservation_id):
     """Rejects an open Priority Donation task so it is not offered to this volunteer again."""
     if request.user.role != 'VOLUNTEER':
@@ -292,6 +296,7 @@ def reject_open_task(request, reservation_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def claim_assigned_delivery(request, delivery_id):
     """Direct acceptance when a volunteer clicks 'Accept Assignment' on an awaiting delivery with timer."""
     if request.user.role != 'VOLUNTEER':
@@ -329,6 +334,7 @@ def claim_assigned_delivery(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def reject_delivery(request, delivery_id):
     """Assigned volunteer rejects the incoming delivery assignment."""
     if request.user.role != 'VOLUNTEER':
@@ -365,6 +371,7 @@ def reject_delivery(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def cancel_delivery(request, delivery_id):
     if request.user.role != 'VOLUNTEER':
         return redirect('dashboard_home')
@@ -412,6 +419,7 @@ def cancel_delivery(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def start_pickup(request, delivery_id):
     """Step 1 of Assigned Task: Volunteer clicks Start Pickup -> status becomes PICKUP_STARTED."""
     if request.user.role != 'VOLUNTEER':
@@ -456,6 +464,7 @@ def start_pickup(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def start_delivery(request, delivery_id):
     """Step 3 of Assigned Task: Volunteer clicks Start Delivery after Food Collected -> OUT_FOR_DELIVERY / IN_TRANSIT."""
     if request.user.role != 'VOLUNTEER':
@@ -495,6 +504,7 @@ def start_delivery(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries', block_get=True)
 def report_problem(request, delivery_id):
     """Allows volunteer to report delivery obstacles and triggers Admin notification & recovery."""
     if request.user.role != 'VOLUNTEER':
@@ -593,6 +603,7 @@ def navigation(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries')
 def pickup_qr_scanner(request, delivery_id):
     if request.user.role != 'VOLUNTEER':
         return redirect('dashboard_home')
@@ -662,6 +673,7 @@ def pickup_qr_scanner(request, delivery_id):
 
 
 @login_required
+@admin_verified_required(redirect_to='volunteer_deliveries')
 def delivery_qr_scanner(request, delivery_id):
     if request.user.role != 'VOLUNTEER':
         return redirect('dashboard_home')

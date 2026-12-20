@@ -61,6 +61,9 @@ if hasattr(donor, 'donor_profile'):
 if hasattr(ngo, 'ngo_profile'):
     ngo.ngo_profile.is_verified = True
     ngo.ngo_profile.save()
+if hasattr(vol1, 'volunteer_profile'):
+    vol1.volunteer_profile.is_verified = True
+    vol1.volunteer_profile.save()
 
 # ---------------------------------------------------------------------
 # TEST 1: Donor creates a donation (Draft + Submit + Unique ID + Priority + No duplicate)
