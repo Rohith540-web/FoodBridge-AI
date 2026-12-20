@@ -24,7 +24,7 @@
     
     <!-- Custom CSS -->
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3.2">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3.3">
     
     {% block extra_css %}{% endblock %}
 </head>
@@ -174,9 +174,16 @@
     
     <script>
         AOS.init({
-            duration: 800,
-            once: true
+            duration: 450,
+            once: true,
+            disable: function() { return window.innerWidth < 992; }
         });
+        setTimeout(function() {
+            document.querySelectorAll('[data-aos]').forEach(function(el) {
+                el.classList.add('aos-animate');
+                el.style.opacity = '1';
+            });
+        }, 900);
 
         // Navigation History Logic (Previous Page / Come Back)
         function smartGoBack() {
