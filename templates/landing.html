@@ -4,9 +4,8 @@
 {% block title %}FoodBridge AI - Home{% endblock %}
 
 {% block content %}
-<!-- Error messages display if any -->
 {% if messages %}
-<div class="container mt-5 pt-4">
+<div class="container mt-4">
     {% for message in messages %}
     <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
         {{ message }}
@@ -16,95 +15,110 @@
 </div>
 {% endif %}
 
-<!-- Hero Section -->
-<section class="py-5 text-center bg-light" style="background: url('https://images.unsplash.com/photo-1593113630400-ea4288922497?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center; background-size: cover; position: relative; padding-top: 150px !important; padding-bottom: 100px !important; margin-top: -80px;">
-    <div class="landing-hero-overlay" style="position: absolute; top:0; left:0; width:100%; height:100%;"></div>
-    <div class="container position-relative py-5" data-aos="zoom-in">
-        <h1 class="display-3 fw-bold text-gradient mb-4 mt-5">Rescue Food, Save The Planet</h1>
-        <p class="lead mb-5 text-muted col-md-8 mx-auto fw-medium">Connect your surplus food with food recipients, orphanages, shelters, and volunteers. Powered by AI to optimize distribution and reduce carbon footprints.</p>
-        <div class="d-flex flex-wrap justify-content-center gap-2 gap-md-3">
-            <a href="{% url 'donate_food' %}" class="btn btn-gradient btn-lg rounded-pill px-4 px-md-5 shadow">Donate Food</a>
-            <a href="{% url 'browse_food' %}" class="btn btn-outline-primary btn-lg rounded-pill px-4 px-md-5 bg-white shadow-sm">Find Food</a>
+<!-- Focused Mobile-First Hero Section -->
+<section class="py-4 py-md-5 text-center bg-light position-relative" style="background: url('https://images.unsplash.com/photo-1593113630400-ea4288922497?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') no-repeat center center; background-size: cover; margin-top: -16px;">
+    <div class="landing-hero-overlay" style="position: absolute; inset: 0;"></div>
+    <div class="container position-relative py-4 py-md-5" data-aos="zoom-in">
+        <span class="badge rounded-pill px-3 py-2 mb-3 fw-semibold" style="background: rgba(251, 191, 36, 0.16); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.45);">
+            <i class="fa-solid fa-sparkles me-1"></i>AI Surplus Food Rescue
+        </span>
+        <h1 class="display-4 fw-bold text-gradient mb-3">Rescue Food, Save Lives</h1>
+        <p class="lead mb-4 text-muted col-md-7 mx-auto" style="font-size: 1rem;">
+            Connect surplus food with verified recipients and volunteers in minutes.
+        </p>
+
+        <div class="row g-2 justify-content-center mx-auto" style="max-width: 540px;">
+            <div class="col-6">
+                <a href="{% url 'donate_food' %}" class="btn btn-gold-shiny btn-lg rounded-pill w-100 fw-bold">
+                    <i class="fa-solid fa-hand-holding-heart me-1"></i>Donate Food
+                </a>
+            </div>
+            <div class="col-6">
+                <a href="{% url 'browse_food' %}" class="btn btn-outline-gold btn-lg rounded-pill w-100 fw-bold">
+                    <i class="fa-solid fa-utensils me-1"></i>Find Food
+                </a>
+            </div>
             {% if not user.is_authenticated %}
-                <a href="{% url 'login' %}" class="btn btn-outline-warning btn-lg rounded-pill px-4 px-md-5 shadow-sm fw-bold"><i class="fa-solid fa-right-to-bracket me-2"></i>Login</a>
-                <a href="{% url 'select_role' %}" class="btn btn-danger btn-lg rounded-pill px-4 px-md-5 shadow fw-bold"><i class="fa-solid fa-user-plus me-2"></i>Register</a>
+            <div class="col-6">
+                <a href="{% url 'login' %}" class="btn btn-outline-gold btn-lg rounded-pill w-100 fw-bold">
+                    <i class="fa-solid fa-right-to-bracket me-1"></i>Login
+                </a>
+            </div>
+            <div class="col-6">
+                <a href="{% url 'select_role' %}" class="btn btn-gradient btn-lg rounded-pill w-100 fw-bold">
+                    <i class="fa-solid fa-user-plus me-1"></i>Register
+                </a>
+            </div>
             {% else %}
-                <a href="{% url 'dashboard_home' %}" class="btn btn-outline-warning btn-lg rounded-pill px-4 px-md-5 shadow-sm fw-bold"><i class="fa-solid fa-gauge me-2"></i>My Dashboard</a>
+            <div class="col-12">
+                <a href="{% url 'dashboard_home' %}" class="btn btn-gradient btn-lg rounded-pill w-100 fw-bold">
+                    <i class="fa-solid fa-gauge-high me-2"></i>Open My Dashboard
+                </a>
+            </div>
             {% endif %}
         </div>
     </div>
 </section>
 
-<!-- Statistics Section -->
-<section class="py-5 bg-white border-bottom shadow-sm position-relative z-1">
+<!-- Compact Impact Metrics (2x2 on Mobile, 4-col on Laptop) -->
+<section class="py-3 py-md-4 border-bottom shadow-sm position-relative z-1 bg-white">
     <div class="container">
-        <div class="row text-center g-4">
-            <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="100">
-                <h2 class="fw-bold text-gradient mb-1">{{ people_fed }}</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">Meals Saved</p>
+        <div class="row text-center g-3">
+            <div class="col-6 col-md-3">
+                <h3 class="fw-bold text-gradient mb-0">{{ people_fed }}</h3>
+                <small class="text-muted fw-semibold text-uppercase" style="font-size: 0.72rem;">Meals Saved</small>
             </div>
-            <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="200">
-                <h2 class="fw-bold text-primary mb-1">{{ active_donors }}</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">Active Donors</p>
+            <div class="col-6 col-md-3">
+                <h3 class="fw-bold text-warning mb-0">{{ active_donors }}</h3>
+                <small class="text-muted fw-semibold text-uppercase" style="font-size: 0.72rem;">Active Donors</small>
             </div>
-            <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="300">
-                <h2 class="fw-bold text-success mb-1">{{ active_ngos }}</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">Food Recipients</p>
+            <div class="col-6 col-md-3">
+                <h3 class="fw-bold text-danger mb-0">{{ active_ngos }}</h3>
+                <small class="text-muted fw-semibold text-uppercase" style="font-size: 0.72rem;">Food Recipients</small>
             </div>
-            <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="400">
-                <h2 class="fw-bold text-info mb-1">{{ active_volunteers }}</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">Volunteers</p>
-            </div>
-            <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="500">
-                <h2 class="fw-bold text-warning mb-1">{{ total_donations }}</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">Waste Reduced</p>
-            </div>
-            <div class="col-md-2 col-6" data-aos="fade-up" data-aos-delay="600">
-                <h2 class="fw-bold text-danger mb-1">{{ co2_reduced }}kg</h2>
-                <p class="text-muted mb-0 fw-medium small text-uppercase">CO₂ Saved</p>
+            <div class="col-6 col-md-3">
+                <h3 class="fw-bold text-success mb-0">{{ co2_reduced }}kg</h3>
+                <small class="text-muted fw-semibold text-uppercase" style="font-size: 0.72rem;">CO&#x2082; Saved</small>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Featured Food Section -->
-<section class="py-5 bg-light" id="featured-food">
-    <div class="container my-4">
-        <div class="d-flex justify-content-between align-items-end mb-4" data-aos="fade-up">
-            <h2 class="fw-bold mb-0">Latest Available Food</h2>
-            <a href="{% url 'browse_food' %}" class="btn btn-outline-primary rounded-pill px-4">View All</a>
+<!-- Latest Available Food Preview -->
+<section class="py-4 bg-light" id="featured-food">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0">Available Food Nearby</h4>
+            <a href="{% url 'browse_food' %}" class="btn btn-outline-gold btn-sm rounded-pill px-3 fw-semibold">View All</a>
         </div>
-        
-        <div class="row g-4">
+
+        <div class="row g-3">
             {% for donation in featured_donations %}
-            <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="{{ forloop.counter }}00">
+            <div class="col-sm-6 col-lg-3">
                 <div class="card h-100 border-0 shadow-sm custom-card overflow-hidden rounded-4">
                     {% if donation.image %}
-                    <img src="{{ donation.image.url }}" class="card-img-top" alt="{{ donation.food_name }}" style="height: 200px; object-fit: cover;">
+                    <img src="{{ donation.image.url }}" class="card-img-top" alt="{{ donation.food_name }}" style="height: 155px; object-fit: cover;">
                     {% else %}
-                    <div class="card-img-top d-flex align-items-center justify-content-center bg-secondary bg-opacity-10" style="height: 200px;">
-                        <i class="fa-solid fa-utensils fs-1 text-secondary opacity-50"></i>
+                    <div class="card-img-top d-flex align-items-center justify-content-center bg-secondary bg-opacity-10" style="height: 155px;">
+                        <i class="fa-solid fa-utensils fs-2 text-warning opacity-75"></i>
                     </div>
                     {% endif %}
-                    
-                    <div class="card-body p-4">
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <h5 class="card-title fw-bold mb-0 text-truncate" style="max-width: 70%;">{{ donation.food_name }}</h5>
-                            <span class="badge bg-success rounded-pill px-2">Priority: {{ donation.demand_score|default:"N/A"|floatformat:1 }}</span>
+
+                    <div class="card-body p-3 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title fw-bold mb-0 text-truncate" style="max-width: 68%;">{{ donation.food_name }}</h6>
+                            <span class="badge bg-warning text-dark rounded-pill px-2" style="font-size: 0.68rem;">{{ donation.priority_score|default:donation.demand_score|default:"High"|floatformat:0 }}</span>
                         </div>
-                        <p class="text-muted small mb-2"><i class="fa-solid fa-box text-primary me-2"></i>Qty: <span class="fw-medium text-dark">{{ donation.quantity }}</span></p>
-                        <p class="text-muted small mb-2"><i class="fa-solid fa-user text-primary me-2"></i>Donor: <span class="fw-medium text-dark">{{ donation.donor.username }}</span></p>
-                        <p class="text-muted small mb-4"><i class="fa-solid fa-location-dot text-primary me-2"></i>Dist: <span class="fw-medium text-dark">~2km</span></p>
-                        
-                        <a href="{% url 'food_details' donation.id %}" class="btn btn-gradient w-100 rounded-pill">View Details</a>
+                        <p class="text-muted small mb-2"><i class="fa-solid fa-box text-warning me-1"></i>{{ donation.quantity }} &bull; {{ donation.donor.username }}</p>
+                        <a href="{% url 'food_details' donation.id %}" class="btn btn-gold-shiny btn-sm w-100 rounded-pill mt-auto fw-bold">View Details</a>
                     </div>
                 </div>
             </div>
             {% empty %}
-            <div class="col-12 text-center py-5">
-                <div class="p-5 bg-white rounded-4 shadow-sm">
-                    <i class="fa-solid fa-basket-shopping fs-1 text-muted mb-3"></i>
-                    <p class="text-muted lead mb-0">No active donations at the moment. Check back later!</p>
+            <div class="col-12">
+                <div class="card border-0 shadow-sm rounded-4 p-4 text-center">
+                    <i class="fa-solid fa-basket-shopping fs-2 text-warning mb-2"></i>
+                    <p class="text-muted small mb-0">No active donations right now. Tap <strong>Donate Food</strong> above to list surplus food.</p>
                 </div>
             </div>
             {% endfor %}
@@ -112,224 +126,174 @@
     </div>
 </section>
 
-<!-- How It Works Section -->
-<section id="how-it-works" class="py-5 my-4">
+<!-- Focused Single-View Feature Switcher (No Clumsy Long Scroll) -->
+<section class="py-4" id="landing-sections">
     <div class="container">
-        <div class="text-center mb-5" data-aos="fade-up">
-            <h2 class="fw-bold">How FoodBridge AI Works</h2>
-            <p class="text-muted">A seamless process to rescue food and save the planet.</p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
-                <div class="glass-card text-center h-100 p-5 shadow-sm rounded-4 border-0">
-                    <div class="icon-circle bg-primary bg-opacity-10 text-primary mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle" style="width: 80px; height: 80px;">
-                        <i class="fa-solid fa-utensils fs-2"></i>
-                    </div>
-                    <h4 class="fw-bold">1. Donate Surplus</h4>
-                    <p class="text-muted">Restaurants & hotels list their fresh, surplus food quickly using our smart platform.</p>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
-                <div class="glass-card text-center h-100 p-5 shadow-sm rounded-4 border-0">
-                    <div class="icon-circle bg-success bg-opacity-10 text-success mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle" style="width: 80px; height: 80px;">
-                        <i class="fa-solid fa-handshake-angle fs-2"></i>
-                    </div>
-                    <h4 class="fw-bold">2. AI Matching</h4>
-                    <p class="text-muted">Our AI matches donations with the nearest NGOs based on real-time demand.</p>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
-                <div class="glass-card text-center h-100 p-5 shadow-sm rounded-4 border-0">
-                    <div class="icon-circle bg-info bg-opacity-10 text-info mx-auto mb-4 d-flex align-items-center justify-content-center rounded-circle" style="width: 80px; height: 80px;">
-                        <i class="fa-solid fa-truck-fast fs-2"></i>
-                    </div>
-                    <h4 class="fw-bold">3. Volunteer Rescue</h4>
-                    <p class="text-muted">Volunteers are routed via optimized maps to deliver food safely with QR tracking.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+        <ul class="nav nav-pills justify-content-center gap-2 mb-3 flex-nowrap overflow-auto pb-1" id="landingTabList" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active rounded-pill px-3 fw-semibold" id="tab-how-it-works" data-bs-toggle="pill" data-bs-target="#how-it-works" type="button" role="tab">
+                    <i class="fa-solid fa-route me-1"></i>How It Works
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-3 fw-semibold" id="tab-ai-features" data-bs-toggle="pill" data-bs-target="#ai-features" type="button" role="tab">
+                    <i class="fa-solid fa-brain me-1"></i>AI Features
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-3 fw-semibold" id="tab-about-us" data-bs-toggle="pill" data-bs-target="#about-us" type="button" role="tab">
+                    <i class="fa-solid fa-circle-info me-1"></i>About Us
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-3 fw-semibold" id="tab-contact" data-bs-toggle="pill" data-bs-target="#contact" type="button" role="tab">
+                    <i class="fa-solid fa-phone me-1"></i>Contact
+                </button>
+            </li>
+        </ul>
 
-
-<!-- AI Features Section -->
-<section id="ai-features" class="py-5 bg-light my-2">
-    <div class="container">
-        <div class="text-center mb-5" data-aos="fade-up">
-            <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill mb-3 fw-semibold">Powered by AI</span>
-            <h2 class="fw-bold">Intelligent Food Rescue Technology</h2>
-            <p class="text-muted col-md-7 mx-auto">Our AI engine analyses every donation in real-time to maximise impact and minimise waste.</p>
-        </div>
-        <div class="row g-4">
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
-                <div class="card h-100 border-0 shadow-sm rounded-4 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-warning bg-opacity-15 rounded-3 p-3 me-3"><i class="fa-solid fa-leaf fa-lg text-warning"></i></div>
-                        <h5 class="fw-bold mb-0">Freshness Prediction</h5>
-                    </div>
-                    <p class="text-muted">Exponential-decay model scores food freshness 0–100 based on category and preparation time. Only safe food reaches beneficiaries.</p>
-                    <div class="mt-auto pt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1"><span>Accuracy</span><span class="fw-semibold text-success">94%</span></div>
-                        <div class="progress" style="height:6px;"><div class="progress-bar bg-success" style="width:94%"></div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
-                <div class="card h-100 border-0 shadow-sm rounded-4 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-primary bg-opacity-15 rounded-3 p-3 me-3"><i class="fa-solid fa-brain fa-lg text-primary"></i></div>
-                        <h5 class="fw-bold mb-0">Demand Matching</h5>
-                    </div>
-                    <p class="text-muted">Analyses pickup location to score demand. Shelters, hospitals and schools get highest priority for faster food rescue.</p>
-                    <div class="mt-auto pt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1"><span>Match Rate</span><span class="fw-semibold text-primary">89%</span></div>
-                        <div class="progress" style="height:6px;"><div class="progress-bar bg-primary" style="width:89%"></div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
-                <div class="card h-100 border-0 shadow-sm rounded-4 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-danger bg-opacity-15 rounded-3 p-3 me-3"><i class="fa-solid fa-ranking-star fa-lg text-danger"></i></div>
-                        <h5 class="fw-bold mb-0">Priority Scoring</h5>
-                    </div>
-                    <p class="text-muted">Combines freshness (60%) and demand (40%) into a 0–100 priority score. NGOs see the most urgent donations first.</p>
-                    <div class="mt-auto pt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1"><span>Time Saved</span><span class="fw-semibold text-danger">~40%</span></div>
-                        <div class="progress" style="height:6px;"><div class="progress-bar bg-danger" style="width:40%"></div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="400">
-                <div class="card h-100 border-0 shadow-sm rounded-4 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-success bg-opacity-15 rounded-3 p-3 me-3"><i class="fa-solid fa-qrcode fa-lg text-success"></i></div>
-                        <h5 class="fw-bold mb-0">QR Verification</h5>
-                    </div>
-                    <p class="text-muted">Every donation gets a unique QR code. Volunteers scan at pickup and delivery — creating a tamper-proof chain of custody.</p>
-                    <div class="mt-auto pt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1"><span>Fraud Prevention</span><span class="fw-semibold text-success">100%</span></div>
-                        <div class="progress" style="height:6px;"><div class="progress-bar bg-success" style="width:100%"></div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="500">
-                <div class="card h-100 border-0 shadow-sm rounded-4 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-info bg-opacity-15 rounded-3 p-3 me-3"><i class="fa-solid fa-person-biking fa-lg text-info"></i></div>
-                        <h5 class="fw-bold mb-0">Smart Assignment</h5>
-                    </div>
-                    <p class="text-muted">Volunteers are auto-assigned based on trust score and delivery history — not random selection.</p>
-                    <div class="mt-auto pt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1"><span>Assignment Speed</span><span class="fw-semibold text-info">Instant</span></div>
-                        <div class="progress" style="height:6px;"><div class="progress-bar bg-info" style="width:97%"></div></div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4" data-aos="fade-up" data-aos-delay="600">
-                <div class="card h-100 border-0 shadow-sm rounded-4 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="rounded-3 p-3 me-3" style="background:rgba(111,66,193,0.12);"><i class="fa-solid fa-chart-line fa-lg" style="color:#6f42c1;"></i></div>
-                        <h5 class="fw-bold mb-0">Impact Analytics</h5>
-                    </div>
-                    <p class="text-muted">Real-time dashboards track meals saved, CO2 reduced, and delivery timelines for every stakeholder.</p>
-                    <div class="mt-auto pt-3">
-                        <div class="d-flex justify-content-between small text-muted mb-1"><span>Live Data</span><span class="fw-semibold" style="color:#6f42c1;">Always On</span></div>
-                        <div class="progress" style="height:6px;"><div class="progress-bar" style="width:100%;background:#6f42c1;"></div></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- About Us Section -->
-<section id="about-us" class="py-5 my-2">
-    <div class="container">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-6" data-aos="fade-right">
-                <span class="badge bg-success bg-opacity-10 text-success px-3 py-2 rounded-pill mb-3 fw-semibold">Our Mission</span>
-                <h2 class="fw-bold mb-4">Fighting Hunger &amp; Food Waste Together</h2>
-                <p class="text-muted mb-3">FoodBridge AI was built to connect surplus food from restaurants, hotels, and events with the NGOs and shelters that need it most — before it goes to waste.</p>
-                <p class="text-muted mb-4">We believe technology can solve one of humanity's oldest contradictions: food thrown away while people go hungry.</p>
+        <div class="tab-content" id="landingTabContent">
+            <!-- How It Works -->
+            <div class="tab-pane fade show active" id="how-it-works" role="tabpanel">
                 <div class="row g-3">
-                    <div class="col-6"><div class="d-flex align-items-center"><i class="fa-solid fa-circle-check text-success me-2"></i><span class="text-muted small">Zero food left behind</span></div></div>
-                    <div class="col-6"><div class="d-flex align-items-center"><i class="fa-solid fa-circle-check text-success me-2"></i><span class="text-muted small">AI-powered matching</span></div></div>
-                    <div class="col-6"><div class="d-flex align-items-center"><i class="fa-solid fa-circle-check text-success me-2"></i><span class="text-muted small">Real-time tracking</span></div></div>
-                    <div class="col-6"><div class="d-flex align-items-center"><i class="fa-solid fa-circle-check text-success me-2"></i><span class="text-muted small">Verified volunteers</span></div></div>
+                    <div class="col-md-4">
+                        <div class="glass-card text-center h-100 p-3 p-md-4">
+                            <i class="fa-solid fa-utensils fs-3 text-warning mb-2"></i>
+                            <h6 class="fw-bold mb-1">1. Donate Food</h6>
+                            <p class="text-muted small mb-0">Donors post surplus food, safety deadline, and delivery method.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="glass-card text-center h-100 p-3 p-md-4">
+                            <i class="fa-solid fa-handshake-angle fs-3 text-danger mb-2"></i>
+                            <h6 class="fw-bold mb-1">2. AI Matching</h6>
+                            <p class="text-muted small mb-0">Matches verified food recipients by urgency, distance, and safety.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="glass-card text-center h-100 p-3 p-md-4">
+                            <i class="fa-solid fa-qrcode fs-3 text-success mb-2"></i>
+                            <h6 class="fw-bold mb-1">3. QR Verified Delivery</h6>
+                            <p class="text-muted small mb-0">Tracked pickup &amp; handover via Donor, Volunteer, or Self-Collection.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-lg-6" data-aos="fade-left">
-                <div class="row g-3">
-                    <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-success mb-1">{{ people_fed }}+</h3><p class="text-muted small mb-0">Meals Delivered</p></div></div>
-                    <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-primary mb-1">{{ total_donations }}+</h3><p class="text-muted small mb-0">Donations Listed</p></div></div>
-                    <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-warning mb-1">{{ active_ngos }}+</h3><p class="text-muted small mb-0">Recipient Partners</p></div></div>
-                    <div class="col-6"><div class="card border-0 shadow-sm rounded-4 p-4 text-center"><h3 class="fw-bold text-danger mb-1">{{ co2_reduced }}kg</h3><p class="text-muted small mb-0">CO&#x2082; Saved</p></div></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
 
-<!-- Contact Section -->
-<section id="contact" class="py-5 bg-light my-2">
-    <div class="container">
-        <div class="text-center mb-5" data-aos="fade-up">
-            <span class="badge bg-info bg-opacity-10 text-info px-3 py-2 rounded-pill mb-3 fw-semibold">Get In Touch</span>
-            <h2 class="fw-bold">Contact Us</h2>
-            <p class="text-muted">Have questions? We would love to hear from you.</p>
-        </div>
-        <div class="row justify-content-center">
-            <div class="col-lg-8">
-                <div class="row g-4 mb-5">
-                    <div class="col-md-4 text-center" data-aos="fade-up" data-aos-delay="100">
-                        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
-                            <i class="fa-solid fa-envelope fa-2x text-primary mb-3"></i>
-                            <h6 class="fw-bold">Email</h6>
+            <!-- AI Features -->
+            <div class="tab-pane fade" id="ai-features" role="tabpanel">
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                            <i class="fa-solid fa-leaf text-success fs-4 mb-2"></i>
+                            <h6 class="fw-bold mb-1">Freshness Gate</h6>
+                            <p class="text-muted small mb-0">Blocks expired food and scores remaining safe hours.</p>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                            <i class="fa-solid fa-ranking-star text-warning fs-4 mb-2"></i>
+                            <h6 class="fw-bold mb-1">Priority Score</h6>
+                            <p class="text-muted small mb-0">Ranks urgent recipients &amp; nearby food automatically.</p>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                            <i class="fa-solid fa-qrcode text-danger fs-4 mb-2"></i>
+                            <h6 class="fw-bold mb-1">QR Verification</h6>
+                            <p class="text-muted small mb-0">Prevents duplicate claims and verifies real handover.</p>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card h-100 border-0 shadow-sm rounded-4 p-3">
+                            <i class="fa-solid fa-route text-info fs-4 mb-2"></i>
+                            <h6 class="fw-bold mb-1">Live GPS Routing</h6>
+                            <p class="text-muted small mb-0">Auto-assigns volunteers &amp; handles recovery if delayed.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- About Us -->
+            <div class="tab-pane fade" id="about-us" role="tabpanel">
+                <div class="glass-card p-3 p-md-4 text-center">
+                    <h5 class="fw-bold text-gradient mb-2">Zero Waste, Verified Rescue</h5>
+                    <p class="text-muted small col-md-8 mx-auto mb-3">
+                        FoodBridge AI bridges donors, food recipients, and volunteers on one real-time platform with food-safety validation, live GPS tracking, and QR-verified delivery.
+                    </p>
+                    <div class="d-flex flex-wrap justify-content-center gap-3 small">
+                        <span><i class="fa-solid fa-circle-check text-success me-1"></i>Verified Users</span>
+                        <span><i class="fa-solid fa-circle-check text-warning me-1"></i>3 Delivery Modes</span>
+                        <span><i class="fa-solid fa-circle-check text-danger me-1"></i>Live Notifications</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact -->
+            <div class="tab-pane fade" id="contact" role="tabpanel">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100">
+                            <i class="fa-solid fa-envelope fs-4 text-warning mb-2"></i>
+                            <h6 class="fw-bold mb-1">Email</h6>
                             <p class="text-muted small mb-0">hello@foodbridge.ai</p>
                         </div>
                     </div>
-                    <div class="col-md-4 text-center" data-aos="fade-up" data-aos-delay="200">
-                        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
-                            <i class="fa-solid fa-phone fa-2x text-success mb-3"></i>
-                            <h6 class="fw-bold">Phone</h6>
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100">
+                            <i class="fa-solid fa-phone fs-4 text-danger mb-2"></i>
+                            <h6 class="fw-bold mb-1">Support</h6>
                             <p class="text-muted small mb-0">+91 98765 43210</p>
                         </div>
                     </div>
-                    <div class="col-md-4 text-center" data-aos="fade-up" data-aos-delay="300">
-                        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
-                            <i class="fa-solid fa-location-dot fa-2x text-danger mb-3"></i>
-                            <h6 class="fw-bold">Location</h6>
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100">
+                            <i class="fa-solid fa-location-dot fs-4 text-success mb-2"></i>
+                            <h6 class="fw-bold mb-1">Location</h6>
                             <p class="text-muted small mb-0">Bengaluru, Karnataka, India</p>
                         </div>
                     </div>
                 </div>
-                <div class="card border-0 shadow-sm rounded-4 p-5" data-aos="fade-up">
-                    <form>
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label fw-medium">Your Name</label>
-                                <input type="text" class="form-control rounded-3" placeholder="e.g. Ravi Kumar">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label fw-medium">Email Address</label>
-                                <input type="email" class="form-control rounded-3" placeholder="you@example.com">
-                            </div>
-                            <div class="col-12">
-                                <label class="form-label fw-medium">Message</label>
-                                <textarea class="form-control rounded-3" rows="4" placeholder="Tell us how we can help..."></textarea>
-                            </div>
-                            <div class="col-12 text-center">
-                                <button type="button" class="btn btn-primary rounded-pill px-5 py-2 fw-semibold">
-                                    <i class="fa-solid fa-paper-plane me-2"></i>Send Message
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
             </div>
         </div>
     </div>
 </section>
 
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        function activateLandingSection(sectionId) {
+            const tabBtn = document.getElementById('tab-' + sectionId);
+            if (!tabBtn || typeof bootstrap === 'undefined') return;
+            const tab = new bootstrap.Tab(tabBtn);
+            tab.show();
+            const container = document.getElementById('landing-sections');
+            if (container) {
+                container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        // Open exact section when arriving with #hash (e.g. /#ai-features)
+        const initialHash = window.location.hash ? window.location.hash.replace('#', '') : '';
+        if (['how-it-works', 'ai-features', 'about-us', 'contact'].includes(initialHash)) {
+            setTimeout(() => activateLandingSection(initialHash), 120);
+        }
+
+        // Clicking navbar menu items directly opens that exact section & closes mobile menu
+        document.querySelectorAll('.landing-section-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const sectionId = this.getAttribute('data-section');
+                if (sectionId && document.getElementById('tab-' + sectionId)) {
+                    e.preventDefault();
+                    activateLandingSection(sectionId);
+                    history.replaceState(null, '', '#' + sectionId);
+                    const navCollapse = document.getElementById('navbarNav');
+                    if (navCollapse && navCollapse.classList.contains('show')) {
+                        const bsCollapse = bootstrap.Collapse.getInstance(navCollapse) || new bootstrap.Collapse(navCollapse, { toggle: false });
+                        bsCollapse.hide();
+                    }
+                }
+            });
+        });
+    });
+</script>
 {% endblock %}
