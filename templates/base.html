@@ -24,7 +24,7 @@
     
     <!-- Custom CSS -->
     {% load static %}
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=2.4">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3.0">
     
     {% block extra_css %}{% endblock %}
 </head>
@@ -106,6 +106,9 @@
                         {% csrf_token %}
                         <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-4">Logout</button>
                     </form>
+                {% else %}
+                    <a class="btn btn-outline-warning btn-sm rounded-pill px-2 px-sm-3 fw-semibold" href="{% url 'login' %}">Login</a>
+                    <a class="btn btn-gradient btn-sm rounded-pill px-2 px-sm-3 fw-semibold" href="{% url 'select_role' %}">Register</a>
                 {% endif %}
                 <button id="darkModeToggle" class="btn btn-outline-secondary rounded-circle d-inline-flex align-items-center justify-content-center" style="width:38px; height:38px;" aria-label="Toggle dark mode">
                     <i class="fa-solid fa-moon"></i>
@@ -189,10 +192,10 @@
             window.history.forward();
         }
 
-        // Dark Mode Logic
+        // Dark Mode Logic (defaults to dark Black + Shiny Red & Gold theme)
         const toggleBtn = document.getElementById('darkModeToggle');
         const icon = toggleBtn.querySelector('i');
-        const currentTheme = localStorage.getItem('theme') || 'light';
+        const currentTheme = localStorage.getItem('theme') || 'dark';
         
         if (currentTheme === 'dark') {
             document.documentElement.setAttribute('data-theme', 'dark');

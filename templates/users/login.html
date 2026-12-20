@@ -5,17 +5,17 @@
 {% block extra_css %}
 <style>
     .toggle-password-btn {
-        border-color: #dee2e6;
-        background-color: #fff;
-        color: #6c757d;
+        border-color: rgba(251, 191, 36, 0.35);
+        background-color: var(--card-bg);
+        color: var(--text-color);
         cursor: pointer;
         transition: all 0.2s ease-in-out;
         z-index: 5;
     }
     .toggle-password-btn:hover, .toggle-password-btn:focus {
-        background-color: #f8f9fa;
-        color: #10b981;
-        border-color: #10b981;
+        background-color: rgba(239, 68, 68, 0.15);
+        color: #fbbf24;
+        border-color: #fbbf24;
         box-shadow: none;
     }
     .input-group > .form-control:focus {
@@ -78,8 +78,11 @@
                     </div>
                 </form>
                 
-                <div class="text-center mt-4">
-                    <p class="text-muted">Don't have an account? <a href="{% url 'register' %}" class="text-decoration-none fw-semibold" style="color: var(--primary-color);">Create one</a></p>
+                <div class="text-center mt-4 pt-3 border-top">
+                    <p class="text-muted mb-2 small">New to FoodBridge AI?</p>
+                    <a href="{% url 'select_role' %}" class="btn btn-outline-warning rounded-pill px-4 w-100 fw-bold">
+                        <i class="fa-solid fa-user-plus me-2"></i>Register / Create Account
+                    </a>
                 </div>
             </div>
         </div>
