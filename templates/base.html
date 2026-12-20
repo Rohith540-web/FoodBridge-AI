@@ -165,6 +165,43 @@
         </div>
     </footer>
 
+    {% if not user.is_authenticated %}
+    <!-- Centered Auth Required Popup Modal for Unauthenticated Users -->
+    <div class="modal fade" id="authRequiredModal" tabindex="-1" aria-labelledby="authRequiredModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+                <div class="modal-header border-bottom">
+                    <h5 class="modal-title fw-bold" id="authRequiredModalLabel">
+                        <i class="fa-solid fa-lock text-warning me-2"></i>Login or Registration Required
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style="width: 64px; height: 64px; background: linear-gradient(135deg, rgba(220, 38, 38, 0.2), rgba(251, 191, 36, 0.28)); border: 1.5px solid rgba(251, 191, 36, 0.55);">
+                        <i class="fa-solid fa-user-shield fs-3 text-warning"></i>
+                    </div>
+                    <h5 class="fw-bold mb-2" id="authModalFeatureTitle">Sign In to Continue</h5>
+                    <p class="text-muted small mb-4" id="authModalMessage">
+                        You need a registered FoodBridge AI account to use this feature. Please register a new account or sign in to continue.
+                    </p>
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'select_role' %}" class="btn btn-gold-shiny btn-lg rounded-pill fw-bold">
+                            <i class="fa-solid fa-user-plus me-2"></i>Register / Create Account
+                        </a>
+                        <a href="{% url 'login' %}" id="authModalLoginLink" class="btn btn-gradient btn-lg rounded-pill fw-bold">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Login to Existing Account
+                        </a>
+                        <a href="{% url 'google_login' %}" class="btn btn-outline-gold rounded-pill fw-semibold d-flex justify-content-center align-items-center">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="18" class="me-2">
+                            Continue with Google
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
@@ -223,6 +260,47 @@
                 icon.classList.replace('fa-moon', 'fa-sun');
             }
         });
+
+        // Centered Auth Required Popup for Unauthenticated Feature Access
+        (function() {
+            const modalEl = document.getElementById('authRequiredModal');
+            if (!modalEl || typeof bootstrap === 'undefined') return;
+            const authModal = new bootstrap.Modal(modalEl);
+            const titleEl = document.getElementById('authModalFeatureTitle');
+            const msgEl = document.getElementById('authModalMessage');
+            const loginLink = document.getElementById('authModalLoginLink');
+
+            window.showAuthRequiredModal = function(featureName, nextUrl) {
+                if (titleEl) {
+                    titleEl.textContent = featureName ? ('Register or Login for ' + featureName) : 'Sign In to Continue';
+                }
+                if (msgEl) {
+                    msgEl.textContent = featureName
+                        ? ('To access "' + featureName + '", please register your FoodBridge AI account or log in first.')
+                        : 'You need a registered FoodBridge AI account to use this feature. Please register or log in.';
+                }
+                if (loginLink) {
+                    loginLink.href = nextUrl ? ("{% url 'login' %}?next=" + encodeURIComponent(nextUrl)) : "{% url 'login' %}";
+                }
+                authModal.show();
+            };
+
+            document.querySelectorAll('.requires-auth').forEach(function(el) {
+                el.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const feature = this.getAttribute('data-auth-feature') || this.textContent.trim();
+                    const targetHref = this.getAttribute('href') || '';
+                    window.showAuthRequiredModal(feature, targetHref);
+                });
+            });
+
+            // Auto-popup when redirected by @login_required to /users/login/?next=...
+            const params = new URLSearchParams(window.location.search);
+            const nextParam = params.get('next');
+            if (nextParam && window.location.pathname.indexOf('/users/login') !== -1) {
+                window.showAuthRequiredModal('this Protected Feature', nextParam);
+            }
+        })();
     </script>
     
     {% block extra_js %}{% endblock %}
