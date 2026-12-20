@@ -201,12 +201,16 @@ def admin_users(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('dashboard_home')
 
+    from django.db.models import Q
     users = CustomUser.objects.exclude(is_superuser=True).select_related(
         'donor_profile', 'ngo_profile', 'volunteer_profile'
     ).order_by('-date_joined')
     donors = users.filter(role='DONOR')
     ngos = users.filter(role='NGO')
     volunteers = users.filter(role='VOLUNTEER')
+    admins = CustomUser.objects.filter(
+        Q(role='ADMIN') | Q(is_superuser=True) | Q(is_staff=True)
+    ).distinct().order_by('-date_joined')
 
     import json
     users_map_data = []
@@ -274,13 +278,14 @@ def admin_users(request):
         })
 
     active_tab = request.GET.get('tab', 'donors')
-    if active_tab not in ('donors', 'ngos', 'volunteers', 'city-map'):
+    if active_tab not in ('donors', 'ngos', 'volunteers', 'admins', 'city-map'):
         active_tab = 'donors'
 
     context = {
         'donors': donors,
         'ngos': ngos,
         'volunteers': volunteers,
+        'admins': admins,
         'users_map_json': json.dumps(users_map_data),
         'active_tab': active_tab,
     }
@@ -294,9 +299,9 @@ def admin_user_action(request, user_id, action):
 
     from django.urls import reverse
     target_user = get_object_or_404(CustomUser, id=user_id)
-    role_to_tab = {'DONOR': 'donors', 'NGO': 'ngos', 'VOLUNTEER': 'volunteers'}
+    role_to_tab = {'DONOR': 'donors', 'NGO': 'ngos', 'VOLUNTEER': 'volunteers', 'ADMIN': 'admins'}
     tab = request.POST.get('tab') or role_to_tab.get(target_user.role, 'donors')
-    if tab not in ('donors', 'ngos', 'volunteers', 'city-map'):
+    if tab not in ('donors', 'ngos', 'volunteers', 'admins', 'city-map'):
         tab = 'donors'
 
     if action == 'approve':
@@ -330,19 +335,90 @@ def admin_user_action(request, user_id, action):
             target_user.ngo_profile.is_verified = False
             target_user.ngo_profile.save()
             messages.warning(request, f"Organisation '{target_user.username}' marked as unverified.")
+    elif action == 'make_admin':
+        if request.method == 'POST':
+            target_user.role = 'ADMIN'
+            target_user.is_staff = True
+            target_user.is_superuser = True
+            target_user.is_active = True
+            target_user.save()
+            tab = 'admins'
+            messages.success(request, f"User '{target_user.username}' is now a System Admin and will open the Admin Dashboard on login.")
+        else:
+            messages.error(request, "Promote action requires POST.")
     elif action == 'suspend':
-        target_user.is_active = False
-        target_user.save()
-        messages.warning(request, f"User {target_user.username} suspended.")
+        if target_user.id == request.user.id:
+            messages.error(request, "You cannot suspend your own logged-in admin account.")
+        else:
+            target_user.is_active = False
+            target_user.save()
+            messages.warning(request, f"User {target_user.username} suspended.")
     elif action == 'delete':
         if request.method == 'POST':
-            username = target_user.username
-            target_user.delete()
-            messages.error(request, f"User {username} deleted.")
+            if target_user.id == request.user.id:
+                messages.error(request, "You cannot delete your own logged-in admin account.")
+            else:
+                username = target_user.username
+                target_user.delete()
+                messages.error(request, f"User {username} deleted.")
         else:
             messages.error(request, "Delete requires POST.")
 
     return redirect(f"{reverse('admin_users')}?tab={tab}")
+
+
+@login_required
+def admin_add_admin(request):
+    """Create a new active System Admin user directly from the FoodBridge AI Admin Dashboard."""
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    from django.urls import reverse
+
+    if request.method == 'POST':
+        username = (request.POST.get('username') or '').strip()
+        email = (request.POST.get('email') or '').strip().lower()
+        full_name = (request.POST.get('full_name') or '').strip()
+        password = request.POST.get('password') or ''
+
+        if not username or not email or not password:
+            messages.error(request, "Username, email, and password are required to create an Admin.")
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+
+        CustomUser.objects.filter(is_active=False, username__iexact=username).delete()
+        CustomUser.objects.filter(is_active=False, email__iexact=email).delete()
+
+        if CustomUser.objects.filter(username__iexact=username).exists():
+            messages.error(request, f"Username '{username}' is already in use.")
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+        if CustomUser.objects.filter(email__iexact=email).exists():
+            messages.error(request, f"Email '{email}' is already registered. Use 'Make Admin' on that user instead.")
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+
+        parts = full_name.split(None, 1)
+        first_name = parts[0] if parts else ''
+        last_name = parts[1] if len(parts) > 1 else ''
+
+        new_admin = CustomUser.objects.create_superuser(
+            username=username,
+            email=email,
+            password=password,
+            role='ADMIN',
+            first_name=first_name,
+            last_name=last_name,
+            is_active=True,
+        )
+        messages.success(request, f"Admin '{new_admin.username}' ({new_admin.email}) added! They can sign in with Username/Email or Continue with Google.")
+
+    return redirect(f"{reverse('admin_users')}?tab=admins")
 
 
 @login_required

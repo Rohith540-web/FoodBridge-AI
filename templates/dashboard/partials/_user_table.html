@@ -65,6 +65,9 @@
                         <div class="fw-semibold text-dark"><i class="fa-solid fa-truck-pickup me-1 text-warning"></i>{{ u.volunteer_profile.vehicle_type|default:"Bike" }}</div>
                         <div class="text-muted small">Trust Score: <span class="badge bg-success bg-opacity-10 text-success fw-bold">{{ u.volunteer_profile.trust_score }}%</span></div>
                         <small class="text-muted d-block" style="font-size: 0.72rem;">Rescues: {{ u.volunteer_profile.successful_deliveries }}</small>
+                    {% elif u.role == 'ADMIN' or u.is_superuser %}
+                        <div class="fw-semibold text-dark">{{ u.get_full_name|default:u.username }}</div>
+                        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2"><i class="fa-solid fa-shield-halved me-1"></i>System Administrator</span>
                     {% else %}
                         <span class="text-muted small">Standard Account</span>
                     {% endif %}
@@ -127,30 +130,44 @@
                             {% endif %}
                         {% endif %}
 
-                        {% if not u.is_active %}
-                        <form action="{% url 'admin_user_action' u.id 'approve' %}" method="post" class="d-inline">
+                        {% if u.role != 'ADMIN' and not u.is_superuser %}
+                        <form action="{% url 'admin_user_action' u.id 'make_admin' %}" method="post" class="d-inline" onsubmit="return confirm('Promote {{ u.username }} ({{ u.email }}) to System Admin?')">
                             {% csrf_token %}
-                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                            <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" title="Approve & Activate Account">
-                                <i class="fa-solid fa-check me-1"></i>Approve
-                            </button>
-                        </form>
-                        {% else %}
-                        <form action="{% url 'admin_user_action' u.id 'suspend' %}" method="post" class="d-inline">
-                            {% csrf_token %}
-                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                            <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3" title="Suspend User Access">
-                                <i class="fa-solid fa-ban me-1"></i>Suspend
+                            <input type="hidden" name="tab" value="admins">
+                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2" title="Promote to System Admin">
+                                <i class="fa-solid fa-user-shield me-1"></i>Make Admin
                             </button>
                         </form>
                         {% endif %}
-                        <form action="{% url 'admin_user_action' u.id 'delete' %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete user {{ u.username }}?')">
-                            {% csrf_token %}
-                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete User">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </form>
+
+                        {% if u.id == request.user.id %}
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">You (Active Admin)</span>
+                        {% else %}
+                            {% if not u.is_active %}
+                            <form action="{% url 'admin_user_action' u.id 'approve' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" title="Approve & Activate Account">
+                                    <i class="fa-solid fa-check me-1"></i>Approve
+                                </button>
+                            </form>
+                            {% else %}
+                            <form action="{% url 'admin_user_action' u.id 'suspend' %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3" title="Suspend User Access">
+                                    <i class="fa-solid fa-ban me-1"></i>Suspend
+                                </button>
+                            </form>
+                            {% endif %}
+                            <form action="{% url 'admin_user_action' u.id 'delete' %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete user {{ u.username }}?')">
+                                {% csrf_token %}
+                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete User">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                        {% endif %}
                     </div>
                 </td>
             </tr>
