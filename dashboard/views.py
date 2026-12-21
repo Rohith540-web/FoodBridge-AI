@@ -324,10 +324,15 @@ def admin_user_action(request, user_id, action):
         messages.success(request, f"User {target_user.username} approved and verified.")
     elif action == 'verify':
         from notifications.models import Notification
+        role_unlock_msg = {
+            'DONOR': "You can now create, edit, and manage food donations, approve self-collection requests, and complete deliveries.",
+            'NGO': "You can now update food requirements, request or self-collect available donations, and confirm collections via QR verification.",
+            'VOLUNTEER': "You can now accept priority delivery tasks, confirm food pickups, start deliveries, and earn reward points.",
+        }
         if hasattr(target_user, 'ngo_profile'):
             target_user.ngo_profile.is_verified = True
             target_user.ngo_profile.save()
-            messages.success(request, f"Organisation '{target_user.username}' successfully verified.")
+            messages.success(request, f"Food Recipient '{target_user.username}' successfully verified.")
         elif hasattr(target_user, 'donor_profile'):
             target_user.donor_profile.is_verified = True
             target_user.donor_profile.save()
@@ -336,16 +341,23 @@ def admin_user_action(request, user_id, action):
             target_user.volunteer_profile.is_verified = True
             target_user.volunteer_profile.save()
             messages.success(request, f"Volunteer '{target_user.username}' successfully verified.")
+        role_label = target_user.get_role_display()
         Notification.objects.create(
             user=target_user,
-            title="Account Approved by Admin!",
-            message="Your account has been verified by a System Admin. You now have full access to start and control all FoodBridge AI workflows."
+            title=f"[VERIFIED • {role_label.upper()}] Account Approved by Admin",
+            message=f"Your {role_label} account has been verified by a System Admin. {role_unlock_msg.get(target_user.role, 'You now have full access to all workflows.')}"
         )
     elif action == 'unverify':
+        from notifications.models import Notification
+        role_lock_msg = {
+            'DONOR': "Creating, editing, or cancelling donations and approving self-collections are paused until re-verified.",
+            'NGO': "Requesting food, self-collecting donations, and updating requirements are paused until re-verified.",
+            'VOLUNTEER': "Accepting delivery tasks, confirming pickups, and starting deliveries are paused until re-verified.",
+        }
         if hasattr(target_user, 'ngo_profile'):
             target_user.ngo_profile.is_verified = False
             target_user.ngo_profile.save()
-            messages.warning(request, f"Organisation '{target_user.username}' marked as unverified.")
+            messages.warning(request, f"Food Recipient '{target_user.username}' marked as unverified.")
         elif hasattr(target_user, 'donor_profile'):
             target_user.donor_profile.is_verified = False
             target_user.donor_profile.save()
@@ -354,6 +366,12 @@ def admin_user_action(request, user_id, action):
             target_user.volunteer_profile.is_verified = False
             target_user.volunteer_profile.save()
             messages.warning(request, f"Volunteer '{target_user.username}' marked as unverified.")
+        role_label = target_user.get_role_display()
+        Notification.objects.create(
+            user=target_user,
+            title=f"[UNVERIFIED • {role_label.upper()}] Verification Revoked (View-Only Mode)",
+            message=f"A System Admin has removed verification from your {role_label} account. You can still log in and view pages, but {role_lock_msg.get(target_user.role, 'starting or controlling actions is paused.')} Click Reply to contact an Admin if you have questions."
+        )
     elif action == 'make_admin':
         messages.error(request, "Direct role promotion is disabled for security. Use '+ Add Admin' with an allowlisted email.")
     elif action == 'suspend':
