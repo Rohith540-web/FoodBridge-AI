@@ -19,9 +19,15 @@ def _get_base_template(user):
 
 @login_required
 def notification_list(request):
+    import re
+    from users.models import CustomUser
+
     all_qs = Notification.objects.filter(user=request.user).order_by('-created_at')
     total_count = all_qs.count()
     unread_count = all_qs.filter(is_read=False).count()
+
+    is_admin = request.user.is_superuser or request.user.is_staff or request.user.role == 'ADMIN'
+    role_to_tab = {'DONOR': 'donors', 'NGO': 'ngos', 'VOLUNTEER': 'volunteers'}
 
     active_filter = request.GET.get('filter', 'all')
     enriched = []
@@ -34,6 +40,33 @@ def notification_list(request):
         notif.ui_label = meta['label']
         notif.ui_icon = meta['icon']
         notif.ui_color = meta['color']
+        notif.action_user = None
+        notif.action_tab = 'donors'
+        notif.action_is_verified = False
+
+        if is_admin and (
+            'NEW REGISTRATION' in (notif.title or '')
+            or 'URGENT ALERT' in (notif.title or '')
+            or 'Verification' in (notif.title or '')
+        ):
+            m_user = re.search(r'User:\s*([A-Za-z0-9_.\-]+)', notif.message or '')
+            target = None
+            if m_user:
+                target = CustomUser.objects.filter(username__iexact=m_user.group(1)).exclude(role='ADMIN').first()
+            if not target:
+                m_email = re.search(r'[\w.\-+]+@[\w\-]+\.[\w.\-]+', notif.message or '')
+                if m_email:
+                    target = CustomUser.objects.filter(email__iexact=m_email.group(0)).exclude(role='ADMIN').first()
+            if target:
+                notif.action_user = target
+                notif.action_tab = role_to_tab.get(target.role, 'donors')
+                if target.role == 'DONOR' and hasattr(target, 'donor_profile'):
+                    notif.action_is_verified = target.donor_profile.is_verified
+                elif target.role == 'NGO' and hasattr(target, 'ngo_profile'):
+                    notif.action_is_verified = target.ngo_profile.is_verified
+                elif target.role == 'VOLUNTEER' and hasattr(target, 'volunteer_profile'):
+                    notif.action_is_verified = target.volunteer_profile.is_verified
+
         if meta['category'] == 'ALERT':
             alert_count += 1
         if meta['category'] == 'DELIVERY':
