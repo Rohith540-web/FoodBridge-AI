@@ -134,11 +134,20 @@
         <div class="col-md-10 bg-light pb-4" style="min-height: calc(100vh - 76px);">
             <div class="p-3 p-md-4">
                 {% if not user_admin_verified %}
-                <div class="alert alert-warning border-warning shadow-sm rounded-4 d-flex align-items-center gap-2 mb-3" role="alert">
-                    <i class="fa-solid fa-user-clock fs-5 text-warning"></i>
-                    <div class="small">
-                        <strong>View-Only Mode (Awaiting Admin Approval):</strong> You can browse all features, but requesting food, updating requirements, or verifying collections is locked until a System Admin verifies your organisation.
+                <div class="alert alert-warning border-warning shadow-sm rounded-4 d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" role="alert">
+                    <div class="d-flex align-items-center gap-2 small">
+                        <i class="fa-solid fa-user-clock fs-5 text-warning"></i>
+                        <div>
+                            <strong>View-Only Mode (Awaiting Admin Approval):</strong> Please wait for verification before submitting requests. Requesting food, updating requirements, or verifying collections is locked until a System Admin verifies your account.
+                        </div>
                     </div>
+                    <form action="{% url 'request_verification_alert' %}" method="post" class="d-inline flex-shrink-0">
+                        {% csrf_token %}
+                        <input type="hidden" name="note" value="Urgent Food Recipient verification requested">
+                        <button type="submit" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold">
+                            <i class="fa-solid fa-bell me-1"></i>Send Urgent Alert to Admin
+                        </button>
+                    </form>
                 </div>
                 {% endif %}
                 {% if messages %}
