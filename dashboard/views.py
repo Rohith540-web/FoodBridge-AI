@@ -357,16 +357,16 @@ def admin_user_action(request, user_id, action):
     elif action == 'make_admin':
         messages.error(request, "Direct role promotion is disabled for security. Use '+ Add Admin' with an allowlisted email.")
     elif action == 'suspend':
-        if target_user.id == request.user.id:
-            messages.error(request, "You cannot suspend your own logged-in admin account.")
+        if target_user.id == request.user.id or target_user.role == 'ADMIN' or target_user.is_superuser:
+            messages.error(request, "Admin accounts cannot be suspended from the user table.")
         else:
             target_user.is_active = False
             target_user.save()
             messages.warning(request, f"User {target_user.username} suspended.")
     elif action == 'delete':
         if request.method == 'POST':
-            if target_user.id == request.user.id:
-                messages.error(request, "You cannot delete your own logged-in admin account.")
+            if target_user.id == request.user.id or target_user.role == 'ADMIN' or target_user.is_superuser:
+                messages.error(request, "Admin accounts cannot be deleted from the user table.")
             else:
                 username = target_user.username
                 target_user.delete()
@@ -450,6 +450,32 @@ def admin_add_admin(request):
         messages.success(request, f"Admin '{new_admin.username}' ({new_admin.email}) added! They can sign in with Username/Email or Continue with Google.")
 
     return redirect(f"{reverse('admin_users')}?tab=admins")
+
+
+@login_required
+def admin_message_admin(request, user_id):
+    """Send an in-app notification message from one Admin to another Admin."""
+    if not (request.user.is_superuser or request.user.is_staff):
+        return redirect('dashboard_home')
+
+    from django.urls import reverse
+    from notifications.models import Notification
+
+    if request.method == 'POST':
+        target_admin = get_object_or_404(CustomUser, id=user_id, role='ADMIN')
+        msg_text = (request.POST.get('message') or '').strip()
+        if not msg_text:
+            messages.error(request, "Message cannot be empty.")
+        else:
+            sender_name = request.user.get_full_name() or request.user.username
+            Notification.objects.create(
+                user=target_admin,
+                title=f"Message from Admin {sender_name}",
+                message=msg_text,
+            )
+            messages.success(request, f"Message sent to {target_admin.get_full_name() or target_admin.username}.")
+
+    return redirect(reverse('admin_users'))
 
 
 @login_required

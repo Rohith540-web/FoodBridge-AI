@@ -6,6 +6,7 @@ urlpatterns = [
     path('admin/', views.admin_home, name='admin_home'),
     path('admin/users/', views.admin_users, name='admin_users'),
     path('admin/users/add-admin/', views.admin_add_admin, name='admin_add_admin'),
+    path('admin/users/<int:user_id>/message-admin/', views.admin_message_admin, name='admin_message_admin'),
     path('admin/users/<int:user_id>/<str:action>/', views.admin_user_action, name='admin_user_action'),
     path('admin/deliveries/', views.admin_deliveries, name='admin_deliveries'),
     path('admin/donations/<int:donation_id>/<str:action>/', views.admin_donation_action, name='admin_donation_action'),
