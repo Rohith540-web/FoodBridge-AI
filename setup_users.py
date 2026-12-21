@@ -9,21 +9,59 @@ from users.models import CustomUser, DonorProfile, NgoProfile, VolunteerProfile
 def create_demo_users():
 
     # ── ADMIN ──────────────────────────────────────────────────────────────
-    if not CustomUser.objects.filter(username='admin').exists():
-        CustomUser.objects.create_superuser(
-            username='admin',
-            email='admin@foodbridge.ai',
-            password='Pass@1234',
-            first_name='Super',
-            last_name='Admin',
-        )
-        print("✅ Created superuser: admin")
+    from django.conf import settings
+    allowed_admins = getattr(settings, 'ALLOWED_ADMIN_EMAILS', [])
+    if allowed_admins:
+        # Remove the generic demo admin account when strict allowlist is configured
+        demo_admin = CustomUser.objects.filter(username='admin', email__iexact='admin@foodbridge.ai').first()
+        if demo_admin and 'admin@foodbridge.ai' not in allowed_admins:
+            demo_admin.delete()
+            print("🔒 Removed generic demo admin (admin@foodbridge.ai) because ALLOWED_ADMIN_EMAILS is set")
+        # Ensure every allowlisted team email exists as Super Admin (Google Sign-In ready)
+        for admin_email in allowed_admins:
+            existing = CustomUser.objects.filter(email__iexact=admin_email).first()
+            if existing:
+                existing.role = 'ADMIN'
+                existing.is_staff = True
+                existing.is_superuser = True
+                existing.is_active = True
+                existing.save()
+                print(f"✅ Confirmed Super Admin: {admin_email}")
+            else:
+                import re
+                base_u = re.sub(r'[^a-zA-Z0-9_]', '', admin_email.split('@')[0]) or 'admin'
+                u_name = base_u[:24]
+                idx = 1
+                while CustomUser.objects.filter(username__iexact=u_name).exists():
+                    u_name = f"{base_u[:20]}_{idx}"
+                    idx += 1
+                nu = CustomUser(
+                    username=u_name,
+                    email=admin_email,
+                    role='ADMIN',
+                    is_staff=True,
+                    is_superuser=True,
+                    is_active=True,
+                )
+                nu.set_unusable_password()
+                nu.save()
+                print(f"✅ Created Google-ready Super Admin: {admin_email}")
     else:
-        u = CustomUser.objects.get(username='admin')
-        u.set_password('Pass@1234')
-        u.is_active = True
-        u.save()
-        print("🔄 Reset admin password")
+        if not CustomUser.objects.filter(username='admin').exists():
+            CustomUser.objects.create_superuser(
+                username='admin',
+                email='admin@foodbridge.ai',
+                password='Pass@1234',
+                first_name='Super',
+                last_name='Admin',
+            )
+            print("✅ Created superuser: admin")
+        else:
+            u = CustomUser.objects.get(username='admin')
+            u.set_password('Pass@1234')
+            u.is_active = True
+            u.save()
+            print("🔄 Reset admin password")
 
     # ── DONOR ──────────────────────────────────────────────────────────────
     if not CustomUser.objects.filter(username='donor_demo').exists():

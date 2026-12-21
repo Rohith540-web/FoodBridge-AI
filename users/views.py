@@ -412,12 +412,49 @@ def google_callback_view(request):
         messages.error(request, 'Google account email must be verified to sign in.')
         return redirect('login')
 
-    existing_user = CustomUser.objects.filter(email__iexact=email, is_active=True).first()
+    allowed_admins = getattr(settings, 'ALLOWED_ADMIN_EMAILS', [])
+    is_allowlisted_admin = email in allowed_admins
+
+    existing_user = CustomUser.objects.filter(email__iexact=email).first()
     if existing_user:
+        if is_allowlisted_admin:
+            existing_user.role = 'ADMIN'
+            existing_user.is_staff = True
+            existing_user.is_superuser = True
+            existing_user.is_active = True
+            existing_user.save()
+        elif not existing_user.is_active:
+            messages.error(request, 'Your account is inactive or pending registration.')
+            return redirect('login')
         login(request, existing_user)
         if existing_user.is_superuser or existing_user.is_staff:
             return redirect('admin_home')
         return redirect('dashboard_home')
+
+    # Allowlisted team members bypass role selection and are created directly as Super Admin
+    if is_allowlisted_admin:
+        import re
+        base_username = re.sub(r'[^a-zA-Z0-9_]', '', email.split('@')[0]) or 'admin'
+        username = base_username[:24]
+        suffix = 1
+        while CustomUser.objects.filter(username__iexact=username).exists():
+            username = f'{base_username[:20]}_{suffix}'
+            suffix += 1
+        admin_user = CustomUser(
+            username=username,
+            email=email,
+            first_name=(profile.get('given_name') or '')[:30],
+            last_name=(profile.get('family_name') or '')[:30],
+            role='ADMIN',
+            is_staff=True,
+            is_superuser=True,
+            is_active=True,
+        )
+        admin_user.set_unusable_password()
+        admin_user.save()
+        login(request, admin_user)
+        messages.success(request, f'Welcome, {admin_user.get_full_name() or admin_user.username}! Signed in as Super Admin.')
+        return redirect('admin_home')
 
     request.session['google_pending_profile'] = {
         'email': email,
