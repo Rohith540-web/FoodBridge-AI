@@ -82,6 +82,74 @@ def mark_all_read(request):
 
 
 @login_required
+def reply_notification(request, pk):
+    """Reply directly to a notification — routes back to the sender/user if identified, or to active Admins."""
+    import re
+    from users.models import CustomUser
+
+    original = get_object_or_404(Notification, pk=pk, user=request.user)
+    if request.method == 'POST':
+        reply_text = (request.POST.get('reply_message') or '').strip()
+        if not reply_text:
+            messages.error(request, "Reply message cannot be empty.")
+            return redirect('notification_list')
+
+        sender = request.user
+        sender_label = sender.get_full_name() or sender.username
+        sender_role = 'SUPER ADMIN' if (sender.is_superuser or sender.is_staff or sender.role == 'ADMIN') else sender.get_role_display().upper()
+        title_text = original.title or ''
+        msg_text = original.message or ''
+
+        target_users = []
+
+        # 1. Try matching "User: <username>" in structured alerts
+        m_user = re.search(r'User:\s*([A-Za-z0-9_.\-]+)', msg_text)
+        if m_user:
+            found = CustomUser.objects.filter(username__iexact=m_user.group(1)).exclude(id=sender.id).first()
+            if found:
+                target_users = [found]
+
+        # 2. Try matching "[REPLY from ... • <username>]"
+        if not target_users:
+            m_rep = re.search(r'•\s*([A-Za-z0-9_.\-]+)\]', title_text)
+            if m_rep:
+                found = CustomUser.objects.filter(username__iexact=m_rep.group(1)).exclude(id=sender.id).first()
+                if found:
+                    target_users = [found]
+
+        # 3. Try matching email in message body
+        if not target_users:
+            m_email = re.search(r'[\w.\-+]+@[\w\-]+\.[\w.\-]+', msg_text)
+            if m_email:
+                found = CustomUser.objects.filter(email__iexact=m_email.group(0)).exclude(id=sender.id).first()
+                if found:
+                    target_users = [found]
+
+        # 4. Fallback: send reply to all active Admins
+        if not target_users:
+            target_users = list(CustomUser.objects.filter(role='ADMIN', is_active=True).exclude(id=sender.id))
+
+        short_orig = (title_text[:50] + '...') if len(title_text) > 50 else title_text
+        for recipient in target_users:
+            Notification.objects.create(
+                user=recipient,
+                title=f"[REPLY from {sender_role} • {sender.username}] Re: {short_orig}",
+                message=f"From: {sender_label} ({sender.email}) | Reply: {reply_text}",
+            )
+
+        original.is_read = True
+        original.save(update_fields=['is_read'])
+
+        if target_users:
+            names = ", ".join(u.get_full_name() or u.username for u in target_users)
+            messages.success(request, f"Reply sent to {names}.")
+        else:
+            messages.info(request, "No other recipient was found to receive your reply.")
+
+    return redirect('notification_list')
+
+
+@login_required
 def delete_notification(request, pk):
     if request.method == 'POST':
         notification = get_object_or_404(Notification, pk=pk, user=request.user)

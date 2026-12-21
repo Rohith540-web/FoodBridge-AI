@@ -77,6 +77,9 @@
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <small class="text-muted" style="font-size: 0.72rem;">{{ notif.created_at|date:"M d, Y • H:i" }}</small>
                         <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1" style="font-size: 0.74rem;" data-bs-toggle="collapse" data-bs-target="#replyBox-{{ notif.id }}" aria-expanded="false">
+                                <i class="fa-solid fa-reply me-1"></i>Reply
+                            </button>
                             {% if not notif.is_read %}
                             <form action="{% url 'notification_mark_read' notif.id %}" method="post" class="d-inline">
                                 {% csrf_token %}
@@ -96,6 +99,18 @@
                                 </button>
                             </form>
                         </div>
+                    </div>
+
+                    <div class="collapse mt-2 pt-2 border-top" id="replyBox-{{ notif.id }}">
+                        <form action="{% url 'notification_reply' notif.id %}" method="post">
+                            {% csrf_token %}
+                            <div class="input-group input-group-sm">
+                                <input type="text" name="reply_message" class="form-control" placeholder="Write your reply..." required>
+                                <button type="submit" class="btn btn-gold-shiny fw-bold px-3">
+                                    <i class="fa-solid fa-paper-plane me-1"></i>Send Reply
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
