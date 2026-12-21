@@ -281,6 +281,9 @@ def admin_users(request):
     if active_tab not in ('donors', 'ngos', 'volunteers', 'admins', 'city-map'):
         active_tab = 'donors'
 
+    from django.conf import settings
+    allowed_admin_emails = sorted(getattr(settings, 'ALLOWED_ADMIN_EMAILS', []))
+
     context = {
         'donors': donors,
         'ngos': ngos,
@@ -288,6 +291,8 @@ def admin_users(request):
         'admins': admins,
         'users_map_json': json.dumps(users_map_data),
         'active_tab': active_tab,
+        'allowed_admin_emails': allowed_admin_emails,
+        'admin_allowlist_configured': bool(allowed_admin_emails),
     }
     return render(request, 'dashboard/admin_users.html', context)
 
@@ -350,16 +355,7 @@ def admin_user_action(request, user_id, action):
             target_user.volunteer_profile.save()
             messages.warning(request, f"Volunteer '{target_user.username}' marked as unverified.")
     elif action == 'make_admin':
-        if request.method == 'POST':
-            target_user.role = 'ADMIN'
-            target_user.is_staff = True
-            target_user.is_superuser = True
-            target_user.is_active = True
-            target_user.save()
-            tab = 'admins'
-            messages.success(request, f"User '{target_user.username}' is now a System Admin and will open the Admin Dashboard on login.")
-        else:
-            messages.error(request, "Promote action requires POST.")
+        messages.error(request, "Direct role promotion is disabled for security. Use '+ Add Admin' with an allowlisted email.")
     elif action == 'suspend':
         if target_user.id == request.user.id:
             messages.error(request, "You cannot suspend your own logged-in admin account.")
@@ -387,18 +383,39 @@ def admin_add_admin(request):
     if not (request.user.is_superuser or request.user.is_staff):
         return redirect('dashboard_home')
 
+    from django.conf import settings
     from django.contrib.auth.password_validation import validate_password
     from django.core.exceptions import ValidationError
     from django.urls import reverse
 
     if request.method == 'POST':
+        allowed_emails = getattr(settings, 'ALLOWED_ADMIN_EMAILS', [])
+        if not allowed_emails:
+            messages.error(
+                request,
+                "Admin creation is locked. Set ALLOWED_ADMIN_EMAILS in your environment variables with your approved team emails first."
+            )
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+
         username = (request.POST.get('username') or '').strip()
         email = (request.POST.get('email') or '').strip().lower()
+        confirm_email = (request.POST.get('confirm_email') or '').strip().lower()
         full_name = (request.POST.get('full_name') or '').strip()
         password = request.POST.get('password') or ''
 
         if not username or not email or not password:
             messages.error(request, "Username, email, and password are required to create an Admin.")
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+
+        if confirm_email != email:
+            messages.error(request, "Confirmation email does not match the email address entered.")
+            return redirect(f"{reverse('admin_users')}?tab=admins")
+
+        if email not in allowed_emails:
+            messages.error(
+                request,
+                f"Access denied: '{email}' is not in ALLOWED_ADMIN_EMAILS. Only pre-approved team emails can be added as Admins."
+            )
             return redirect(f"{reverse('admin_users')}?tab=admins")
 
         CustomUser.objects.filter(is_active=False, username__iexact=username).delete()
@@ -408,7 +425,7 @@ def admin_add_admin(request):
             messages.error(request, f"Username '{username}' is already in use.")
             return redirect(f"{reverse('admin_users')}?tab=admins")
         if CustomUser.objects.filter(email__iexact=email).exists():
-            messages.error(request, f"Email '{email}' is already registered. Use 'Make Admin' on that user instead.")
+            messages.error(request, f"Email '{email}' is already registered.")
             return redirect(f"{reverse('admin_users')}?tab=admins")
 
         try:

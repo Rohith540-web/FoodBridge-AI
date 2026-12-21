@@ -159,6 +159,13 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', EMAIL_HOST_USER or 'no
 GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
 GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
 
+# Strict Admin Allowlist (comma-separated emails allowed to be created as Admins via the UI)
+ALLOWED_ADMIN_EMAILS = [
+    email.strip().lower()
+    for email in os.environ.get('ALLOWED_ADMIN_EMAILS', '').split(',')
+    if email.strip()
+]
+
 # Use friendly 403 page instead of Django debug CSRF screen
 CSRF_FAILURE_VIEW = 'foodbridge_project.views.csrf_failure'
 

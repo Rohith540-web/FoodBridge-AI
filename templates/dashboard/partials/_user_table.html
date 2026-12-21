@@ -166,16 +166,6 @@
                             {% endif %}
                         {% endif %}
 
-                        {% if u.role != 'ADMIN' and not u.is_superuser %}
-                        <form action="{% url 'admin_user_action' u.id 'make_admin' %}" method="post" class="d-inline" onsubmit="return confirm('Promote {{ u.username }} ({{ u.email }}) to System Admin?')">
-                            {% csrf_token %}
-                            <input type="hidden" name="tab" value="admins">
-                            <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2" title="Promote to System Admin">
-                                <i class="fa-solid fa-user-shield me-1"></i>Make Admin
-                            </button>
-                        </form>
-                        {% endif %}
-
                         {% if u.id == request.user.id %}
                             <span class="badge bg-warning text-dark rounded-pill px-3 py-2">You (Active Admin)</span>
                         {% else %}

@@ -149,11 +149,20 @@
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{% url 'admin_add_admin' %}" method="post">
+            <form action="{% url 'admin_add_admin' %}" method="post" onsubmit="return confirm('Confirm creating a new System Admin? Only emails in ALLOWED_ADMIN_EMAILS are permitted.');">
                 {% csrf_token %}
                 <div class="modal-body p-4">
+                    {% if admin_allowlist_configured %}
+                        <div class="alert alert-success py-2 px-3 small rounded-3 mb-3">
+                            <i class="fa-solid fa-shield-halved me-1"></i><strong>Allowlist Active:</strong> Only emails listed in <code>ALLOWED_ADMIN_EMAILS</code> can be added as Admins.
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3">
+                            <i class="fa-solid fa-lock me-1"></i><strong>Locked:</strong> Set <code>ALLOWED_ADMIN_EMAILS</code> in your Render Environment Variables (comma-separated team emails) to enable creating Admins.
+                        </div>
+                    {% endif %}
                     <p class="text-muted small mb-3">
-                        Add a team member directly as a System Admin. Using their exact Gmail lets them sign in automatically with <strong>Continue with Google</strong> or Username/Password.
+                        Add an approved team member as a System Admin. Using their exact Gmail lets them sign in with <strong>Continue with Google</strong> or Username/Password.
                     </p>
                     <div class="mb-3">
                         <label class="form-label fw-semibold">Full Name</label>
@@ -167,6 +176,10 @@
                         <label class="form-label fw-semibold">Email / Gmail Address <span class="text-danger">*</span></label>
                         <input type="email" name="email" class="form-control" placeholder="e.g. teammate@gmail.com" required>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Confirm Email Address <span class="text-danger">*</span></label>
+                        <input type="email" name="confirm_email" class="form-control" placeholder="Re-enter email to confirm" required>
+                    </div>
                     <div class="mb-2">
                         <label class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
                         <input type="password" name="password" class="form-control" minlength="8" placeholder="At least 8 characters" required>
@@ -174,7 +187,7 @@
                 </div>
                 <div class="modal-footer border-top">
                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-gold-shiny rounded-pill px-4 fw-bold">
+                    <button type="submit" class="btn btn-gold-shiny rounded-pill px-4 fw-bold" {% if not admin_allowlist_configured %}disabled{% endif %}>
                         <i class="fa-solid fa-plus me-1"></i>Create Admin
                     </button>
                 </div>
