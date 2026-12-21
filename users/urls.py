@@ -13,4 +13,5 @@ urlpatterns = [
     path('google/select-role/', views.google_select_role_view, name='google_select_role'),
     path('logout/', views.logout_view, name='logout'),
     path('profile/', views.profile_view, name='user_profile'),
+    path('request-verification/', views.request_verification_alert, name='request_verification_alert'),
 ]

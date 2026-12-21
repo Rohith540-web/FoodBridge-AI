@@ -519,9 +519,17 @@ def google_select_role_view(request):
         from notifications.models import Notification
         Notification.objects.create(
             user=user,
-            title='Welcome to FoodBridge AI!',
-            message=f'Signed in with Google as {user.get_role_display()}. Please add your phone number and GPS location in Profile.',
+            title='[SYSTEM] Welcome to FoodBridge AI!',
+            message=f'Signed in with Google as {user.get_role_display()}. Your account is currently in View-Only Mode until a System Admin verifies you. Please complete your phone number and GPS location in Profile.',
         )
+        # Notify all active Super Admins immediately about the new user pending verification
+        admin_users = CustomUser.objects.filter(role='ADMIN', is_active=True)
+        for adm in admin_users:
+            Notification.objects.create(
+                user=adm,
+                title=f'[NEW REGISTRATION • {user.get_role_display().upper()}] {user.username}',
+                message=f'Source: Google Registration | User: {user.username} ({user.email}) | Role: {user.get_role_display()} | Action Required: Open Manage Users → {user.get_role_display()} tab and click Verify to unlock their workflow.',
+            )
         request.session.pop('google_pending_profile', None)
         login(request, user)
         messages.success(request, f'Welcome, {user.username}! Your {user.get_role_display()} account is ready.')
@@ -535,6 +543,34 @@ def logout_view(request):
         logout(request)
     # Redirect to landing on both GET and POST to avoid 500 on direct URL visits
     return redirect('landing')
+
+
+@login_required
+def request_verification_alert(request):
+    """Allow an unverified user to send an urgent verification alert to all active Super Admins."""
+    from django.contrib import messages
+    from notifications.models import Notification
+
+    if request.method == 'POST':
+        user = request.user
+        note = (request.POST.get('note') or '').strip()
+        reason_part = f' | Reason: {note}' if note else ''
+        admin_users = CustomUser.objects.filter(role='ADMIN', is_active=True)
+        for adm in admin_users:
+            Notification.objects.create(
+                user=adm,
+                title=f'[URGENT ALERT • {user.get_role_display().upper()}] Verification Needed: {user.username}',
+                message=f'Source: Urgent Verification Button | User: {user.username} ({user.email}) | Phone: {user.phone_number or "Not provided"} | Role: {user.get_role_display()}{reason_part} | Action Required: Open Manage Users and click Verify.',
+            )
+        Notification.objects.create(
+            user=user,
+            title='[SYSTEM] Verification Alert Sent to Admins',
+            message='Your urgent verification request has been sent to all System Admins. You will be notified as soon as your account is approved.',
+        )
+        messages.success(request, 'Urgent verification alert sent to all Admins! You will be notified once approved.')
+
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or 'dashboard_home'
+    return redirect(next_url)
 
 
 @login_required

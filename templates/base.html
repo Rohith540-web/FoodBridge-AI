@@ -218,9 +218,19 @@
                         <i class="fa-solid fa-shield-halved fs-3 text-warning"></i>
                     </div>
                     <h5 class="fw-bold mb-2">View-Only Access Until Approved</h5>
-                    <p class="text-muted small mb-4" id="adminApprovalMsg">
+                    <p class="text-muted small mb-3" id="adminApprovalMsg">
                         You can view all FoodBridge AI features, but starting or controlling donations, requests, or deliveries requires verification from a System Admin.
                     </p>
+                    <form action="{% url 'request_verification_alert' %}" method="post" class="text-start border rounded-3 p-3 mb-3">
+                        {% csrf_token %}
+                        <label class="form-label small fw-bold mb-1">
+                            <i class="fa-solid fa-bell text-danger me-1"></i>Urgent? Alert the Admins now:
+                        </label>
+                        <input type="text" name="note" class="form-control form-control-sm mb-2" placeholder="Optional note (e.g. Fresh food ready for pickup)">
+                        <button type="submit" class="btn btn-sm btn-danger w-100 rounded-pill fw-bold">
+                            <i class="fa-solid fa-paper-plane me-1"></i>Send Urgent Verification Alert
+                        </button>
+                    </form>
                     <div class="d-grid gap-2">
                         <a href="{% url 'user_profile' %}" class="btn btn-gold-shiny rounded-pill fw-bold">
                             <i class="fa-solid fa-id-card me-2"></i>Check My Profile &amp; Status
@@ -351,7 +361,7 @@
                     const form = e.target;
                     const action = (form.getAttribute('action') || '').toLowerCase();
                     const path = window.location.pathname.toLowerCase();
-                    if (action.includes('logout') || action.includes('notifications') || path.includes('/users/profile')) {
+                    if (action.includes('logout') || action.includes('notifications') || action.includes('request-verification') || path.includes('/users/profile')) {
                         return;
                     }
                     e.preventDefault();
