@@ -5,10 +5,25 @@ from .models import Donation
 
 
 class DonationForm(forms.ModelForm):
+    STORAGE_TYPE_CHOICES = [
+        ('Room Temperature', 'Room Temperature (Ambient)'),
+        ('Insulated Hot Box (Keep Warm)', 'Insulated Hot Box (Keep Warm)'),
+        ('Refrigerated (0°C - 4°C)', 'Refrigerated (0°C - 4°C)'),
+        ('Frozen (-18°C)', 'Frozen (-18°C)'),
+        ('Dry & Cool Storage', 'Dry & Cool Storage'),
+        ('Sealed / Airtight Container', 'Sealed / Airtight Container'),
+    ]
+
     food_condition = forms.ChoiceField(
         choices=Donation.FOOD_CONDITION_CHOICES,
         required=False,
         initial='Freshly Cooked / Hot',
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    storage_type = forms.ChoiceField(
+        choices=STORAGE_TYPE_CHOICES,
+        required=True,
+        initial='Insulated Hot Box (Keep Warm)',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     delivery_method = forms.ChoiceField(
@@ -30,10 +45,6 @@ class DonationForm(forms.ModelForm):
             'preparation_time': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
             'pickup_deadline': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
             'available_pickup_time': forms.DateTimeInput(attrs={'type': 'datetime-local'}),
-            'storage_type': forms.TextInput(attrs={
-                'class': 'form-control',
-                'placeholder': 'e.g., Refrigerated (4°C), Insulated Hot Box, Room Temp'
-            }),
             'special_instructions': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'description': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
             'image': forms.FileInput(attrs={'capture': 'environment', 'accept': 'image/*'}),
