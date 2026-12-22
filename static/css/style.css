@@ -1155,3 +1155,90 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
         padding-right: 1rem;
     }
 }
+
+/* ==========================================================================
+   FULL-FLOW UI POLISH (v4.3): Dark Tables, Picker Icons, Light Sub-Navbar
+   ========================================================================== */
+
+/* Dark Mode: Blend tables & active tabs smoothly into Obsidian-Red-Gold theme */
+[data-theme="dark"] .table {
+    --bs-table-bg: transparent !important;
+    --bs-table-color: #f8fafc !important;
+    --bs-table-striped-bg: rgba(251, 191, 36, 0.04) !important;
+    --bs-table-hover-bg: rgba(220, 38, 38, 0.10) !important;
+    --bs-table-border-color: rgba(251, 191, 36, 0.18) !important;
+    color: #f8fafc !important;
+    background-color: transparent !important;
+}
+[data-theme="dark"] .table thead,
+[data-theme="dark"] .table thead tr,
+[data-theme="dark"] .table thead th,
+[data-theme="dark"] .table thead.bg-light {
+    background-color: rgba(18, 8, 12, 0.92) !important;
+    color: #fbbf24 !important;
+    border-color: rgba(251, 191, 36, 0.28) !important;
+}
+[data-theme="dark"] .table tbody tr,
+[data-theme="dark"] .table tbody td {
+    background-color: rgba(22, 10, 14, 0.65) !important;
+    color: #f8fafc !important;
+    border-color: rgba(251, 191, 36, 0.14) !important;
+}
+[data-theme="dark"] .table tbody td .text-dark,
+[data-theme="dark"] .table tbody td h6.text-dark {
+    color: #fef3c7 !important;
+}
+[data-theme="dark"] .table tbody td .text-muted {
+    color: #cbd5e1 !important;
+}
+[data-theme="dark"] .nav-tabs {
+    border-bottom-color: rgba(251, 191, 36, 0.25) !important;
+}
+[data-theme="dark"] .nav-tabs .nav-link.active {
+    background-color: rgba(251, 191, 36, 0.14) !important;
+    color: #fde68a !important;
+    border-bottom-color: #fbbf24 !important;
+}
+[data-theme="dark"] .nav-tabs .nav-link:not(.active) {
+    color: #cbd5e1 !important;
+}
+
+/* Dark Mode: Bright white calendar/clock icons inside datetime inputs */
+[data-theme="dark"] input[type="datetime-local"],
+[data-theme="dark"] input[type="date"],
+[data-theme="dark"] input[type="time"] {
+    color-scheme: dark !important;
+}
+
+/* Dark Mode: Glassy alert-info & readable light badges */
+[data-theme="dark"] .alert-info {
+    background: rgba(14, 165, 233, 0.14) !important;
+    border-color: rgba(56, 189, 248, 0.35) !important;
+    color: #e0f2fe !important;
+}
+[data-theme="dark"] .badge.bg-light.text-dark,
+[data-theme="dark"] .badge.bg-light {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #fef3c7 !important;
+    border-color: rgba(251, 191, 36, 0.3) !important;
+}
+
+/* Light Mode: Keep Admin/Volunteer secondary portal bar bright & matching */
+[data-theme="light"] .mobile-portal-bar-dark {
+    background: linear-gradient(135deg, #fffdf7, #fef3c7) !important;
+    border-bottom: 1px solid rgba(180, 83, 9, 0.18) !important;
+}
+[data-theme="light"] .mobile-portal-bar-dark .mobile-quick-pill {
+    color: #3f1d1d !important;
+    background: rgba(255, 255, 255, 0.85) !important;
+    border-color: rgba(180, 83, 9, 0.2) !important;
+}
+[data-theme="light"] .mobile-portal-bar-dark .mobile-quick-pill.active {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    color: #1c1917 !important;
+}
+
+/* Light Mode: Improve yellow stat contrast on white strip */
+[data-theme="light"] .text-warning {
+    color: #b45309 !important;
+}
