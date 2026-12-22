@@ -378,6 +378,15 @@
             }
         }, 250);
     }
+
+    // Move user-detail modals to document.body so parent card overflow/z-index never blocks Close / X buttons
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('[id^="userDetailsModal-"], #manageAdminsModal').forEach(function(modalEl) {
+            if (modalEl.parentElement !== document.body) {
+                document.body.appendChild(modalEl);
+            }
+        });
+    });
 </script>
 
 <style>
