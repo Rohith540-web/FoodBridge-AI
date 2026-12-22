@@ -1121,7 +1121,9 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
     }
     .btn-gradient,
     .btn-gold-shiny {
-        white-space: nowrap;
+        white-space: normal;
+        text-align: center;
+        max-width: 100%;
     }
     h1.display-4,
     h1.display-3 {
