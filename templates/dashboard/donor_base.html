@@ -42,7 +42,7 @@
         </button>
         <div class="mobile-quick-pills flex-grow-1">
             <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'dashboard_home' %}active{% endif %}" href="{% url 'dashboard_home' %}"><i class="fa-solid fa-chart-pie"></i>Dashboard</a>
-            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'create_donation' %}active{% endif %}" href="{% url 'create_donation' %}"><i class="fa-solid fa-plus-circle"></i>+ Add Food</a>
+            <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'create_donation' %}active{% endif %}" href="{% url 'create_donation' %}"><i class="fa-solid fa-plus-circle"></i>Add Food</a>
             <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'donation_history' %}active{% endif %}" href="{% url 'donation_history' %}"><i class="fa-solid fa-list-ul"></i>My Donations</a>
             <a class="mobile-quick-pill {% if request.resolver_match.url_name == 'notification_list' %}active{% endif %}" href="{% url 'notification_list' %}">
                 <i class="fa-solid fa-bell"></i>Alerts{% if unread_notifications_count %} <span class="badge bg-danger rounded-pill">{{ unread_notifications_count }}</span>{% endif %}

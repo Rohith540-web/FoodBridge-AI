@@ -1261,12 +1261,20 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
     .glass-nav .navbar-collapse {
         position: absolute;
         top: 100%;
-        left: 10px;
-        right: 10px;
+        left: 6px;
+        right: 6px;
         margin-top: 6px;
         max-height: 75vh;
         overflow-y: auto;
         z-index: 1050;
+        background: #fffdf7 !important;
+        border: 1px solid rgba(180, 83, 9, 0.25) !important;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.25) !important;
+    }
+    [data-theme="dark"] .glass-nav .navbar-collapse {
+        background: #14090c !important;
+        border: 1px solid rgba(251, 191, 36, 0.35) !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75) !important;
     }
     .glass-nav .navbar-collapse .navbar-nav {
         width: 100%;
