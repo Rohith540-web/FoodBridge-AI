@@ -51,26 +51,21 @@
                             <span class="text-muted d-block">Food Safety License</span>
                             <strong class="text-dark">{{ donor_profile.food_safety_license|default:"Verified on File" }}</strong>
                         </div>
+                        {% if user.is_authenticated %}
                         <div class="col-sm-6">
                             <span class="text-muted d-block">Phone Number</span>
-                            {% if user.is_authenticated %}
-                                <strong class="text-dark"><i class="fa-solid fa-phone text-success me-1"></i>{{ donation.donor.phone_number|default:"Available after acceptance" }}</strong>
-                            {% else %}
-                                <strong class="text-muted"><i class="fa-solid fa-lock me-1"></i>Login to view</strong>
-                            {% endif %}
+                            <strong class="text-dark"><i class="fa-solid fa-phone text-success me-1"></i>{{ donation.donor.phone_number|default:"Available after acceptance" }}</strong>
                         </div>
                         <div class="col-sm-6">
                             <span class="text-muted d-block">Email</span>
-                            {% if user.is_authenticated %}
-                                <strong class="text-dark text-truncate d-block">{{ donation.donor.email }}</strong>
-                            {% else %}
-                                <strong class="text-muted"><i class="fa-solid fa-lock me-1"></i>Login to view</strong>
-                            {% endif %}
+                            <strong class="text-dark text-truncate d-block">{{ donation.donor.email }}</strong>
                         </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
 
+            {% if user.is_authenticated %}
             <!-- Where is Their Location -->
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body p-4">
@@ -80,7 +75,6 @@
                         <span class="badge bg-primary rounded-pill px-3 py-1"><i class="fa-solid fa-route me-1"></i>{{ distance_km }} km (~{{ est_travel_mins }} mins)</span>
                         {% endif %}
                     </div>
-                    {% if user.is_authenticated %}
                     <p class="text-dark fw-medium mb-2"><i class="fa-solid fa-location-dot text-danger me-2"></i>{{ donation.pickup_location }}</p>
                     <div class="mb-3">
                         <span class="badge bg-light text-dark border font-monospace" style="font-size: 0.72rem;">
@@ -91,13 +85,9 @@
                     <a href="https://www.google.com/maps/search/?api=1&query={{ donation.get_latitude }},{{ donation.get_longitude }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm rounded-pill w-100 shadow-sm py-2">
                         <i class="fa-brands fa-google text-danger me-2"></i>View Location on Google Maps
                     </a>
-                    {% else %}
-                    <div class="alert alert-warning rounded-3 small mb-0">
-                        <i class="fa-solid fa-lock me-2"></i>Exact pickup address, GPS coordinates, and map link are hidden for privacy. Please <strong>register or log in</strong> to view authorized pickup details.
-                    </div>
-                    {% endif %}
                 </div>
             </div>
+            {% endif %}
         </div>
         
         <!-- Right Column: Whole Food Details & Bottom "Accept It" Control -->
@@ -193,9 +183,9 @@
                 </div>
             </div>
             
+            {% if user.is_authenticated and user.is_superuser or user.is_authenticated and user.id == donation.donor_id or user.is_authenticated and donation.reservation and user.id == donation.reservation.ngo_id or user.is_authenticated and donation.delivery and donation.delivery.volunteer_id == user.id %}
             <div class="card border-0 shadow-sm rounded-4 mb-3 text-center p-4">
                 <h5 class="fw-bold mb-1 text-dark"><i class="fa-solid fa-qrcode text-primary me-2"></i>Handover Verification QR</h5>
-                {% if user.is_authenticated and user.is_superuser or user.is_authenticated and user.id == donation.donor_id or user.is_authenticated and donation.reservation and user.id == donation.reservation.ngo_id or user.is_authenticated and donation.delivery and donation.delivery.volunteer_id == user.id %}
                 <p class="text-muted small mb-3">Official QR token for physical pickup and delivery handover verification.</p>
                 <div class="bg-white p-2 d-inline-block rounded-3 border shadow-sm mx-auto mb-3">
                     <img src="{% url 'serve_qr_code' donation.id %}" alt="QR Code" class="img-fluid rounded" style="width: 160px; height: 160px; object-fit: contain;" onerror="this.onerror=null; this.src='/donations/qr-code/{{ donation.id }}/';">
@@ -205,17 +195,8 @@
                         <i class="fa-solid fa-download me-2"></i>Download QR Code
                     </a>
                 </div>
-                {% else %}
-                <div class="py-3">
-                    <div class="bg-secondary bg-opacity-10 text-warning rounded-circle d-inline-flex align-items-center justify-content-center mb-2" style="width: 56px; height: 56px;">
-                        <i class="fa-solid fa-lock fs-4"></i>
-                    </div>
-                    <p class="text-muted small mb-0">
-                        The verification QR code and download option are <strong>restricted</strong> to authorized participants (Donor, matched Food Recipient, assigned Volunteer, or Admin).
-                    </p>
-                </div>
-                {% endif %}
             </div>
+            {% endif %}
 
             <!-- Bottom "Accept It" Action (with Warning & Verification Modal) -->
             <div class="card border-0 shadow-sm rounded-4 border-top border-4 border-success">
