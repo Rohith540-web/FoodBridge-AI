@@ -104,7 +104,15 @@
     <div class="d-flex align-items-center">
         <a href="{% url 'ngo_reservations' %}" class="btn btn-light rounded-circle me-3 shadow-sm"><i class="fa-solid fa-arrow-left"></i></a>
         <div>
-            <h2 class="fw-bold mb-0">Track Volunteer: {{ donation.food_name }}</h2>
+            <h2 class="fw-bold mb-0">
+                {% if donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+                    Track Donor Delivery: {{ donation.food_name }}
+                {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+                    Self-Collection Route: {{ donation.food_name }}
+                {% else %}
+                    Track Volunteer: {{ donation.food_name }}
+                {% endif %}
+            </h2>
             <small class="text-muted"><i class="fa-solid fa-location-dot me-1 text-danger"></i>Pickup: {{ donation.pickup_location }}</small>
         </div>
     </div>
@@ -129,9 +137,15 @@
                                     <span class="badge {% if donation.status == 'DELIVERED' %}bg-success{% else %}bg-primary{% endif %} rounded-pill px-3 py-2 badge-live-pulse">
                                         <span class="badge-live-dot"></span>
                                         {% if donation.status == 'DELIVERED' %}
-                                            DELIVERED TO NGO
-                                        {% elif donation.status == 'IN_TRANSIT' or donation.status == 'PICKED_UP' %}
-                                            IN TRANSIT TO YOUR FACILITY
+                                            DELIVERED TO RECIPIENT
+                                        {% elif donation.status == 'COLLECTED' %}
+                                            COLLECTED BY RECIPIENT
+                                        {% elif donation.status == 'IN_TRANSIT' or donation.status == 'PICKED_UP' or donation.status == 'OUT_FOR_DELIVERY' %}
+                                            IN TRANSIT TO YOUR LOCATION
+                                        {% elif donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+                                            DONOR SELF-TRANSPORT
+                                        {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+                                            SELF-COLLECTION
                                         {% else %}
                                             VOLUNTEER ASSIGNED
                                         {% endif %}
