@@ -110,38 +110,9 @@
 
                 <td class="pe-4 py-3 text-end">
                     <div class="d-flex justify-content-end gap-2 align-items-center">
-                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#userDetailsModal-{{ u.id }}" title="Review Full Profile Before Verifying">
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#userDetailsModal-{{ u.id }}" title="Review Full Profile &amp; Actions">
                             <i class="fa-solid fa-id-card me-1"></i>View Details
                         </button>
-
-                        {% if u.id == request.user.id %}
-                            <span class="badge bg-warning text-dark rounded-pill px-3 py-2">You (Active Admin)</span>
-                        {% else %}
-                            {% if not u.is_active %}
-                            <form action="{% url 'admin_user_action' u.id 'approve' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3 shadow-sm" title="Approve & Activate Account">
-                                    <i class="fa-solid fa-check me-1"></i>Approve
-                                </button>
-                            </form>
-                            {% else %}
-                            <form action="{% url 'admin_user_action' u.id 'suspend' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3" title="Suspend User Access">
-                                    <i class="fa-solid fa-ban me-1"></i>Suspend
-                                </button>
-                            </form>
-                            {% endif %}
-                            <form action="{% url 'admin_user_action' u.id 'delete' %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete user {{ u.username }}?')">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete User">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
-                        {% endif %}
                     </div>
                 </td>
             </tr>
@@ -230,19 +201,19 @@
             </div>
             <div class="modal-footer border-top d-flex justify-content-between flex-wrap gap-2">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
                     {% if u.role == 'NGO' and u.ngo_profile %}
                         {% if not u.ngo_profile.is_verified %}
                         <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
-                            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
+                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
                         </form>
                         {% else %}
                         <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
-                            <button type="submit" class="btn btn-outline-secondary rounded-pill px-4"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
                         </form>
                         {% endif %}
                     {% elif u.role == 'DONOR' and u.donor_profile %}
@@ -250,13 +221,13 @@
                         <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
+                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
                         </form>
                         {% else %}
                         <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                            <button type="submit" class="btn btn-outline-secondary rounded-pill px-4"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
                         </form>
                         {% endif %}
                     {% elif u.role == 'VOLUNTEER' and u.volunteer_profile %}
@@ -264,15 +235,35 @@
                         <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
-                            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
+                            <button type="submit" class="btn btn-sm btn-success rounded-pill px-3 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
                         </form>
                         {% else %}
                         <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
                             {% csrf_token %}
                             <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
-                            <button type="submit" class="btn btn-outline-secondary rounded-pill px-4"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
                         </form>
                         {% endif %}
+                    {% endif %}
+                    {% if u.id != request.user.id %}
+                        {% if not u.is_active %}
+                        <form action="{% url 'admin_user_action' u.id 'approve' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                            <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3"><i class="fa-solid fa-check me-1"></i>Approve</button>
+                        </form>
+                        {% else %}
+                        <form action="{% url 'admin_user_action' u.id 'suspend' %}" method="post" class="d-inline" onsubmit="return confirm('Suspend {{ u.username }}? They will not be able to log in until approved again.')">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                            <button type="submit" class="btn btn-sm btn-outline-warning rounded-pill px-3"><i class="fa-solid fa-ban me-1"></i>Suspend</button>
+                        </form>
+                        {% endif %}
+                        <form action="{% url 'admin_user_action' u.id 'delete' %}" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to permanently delete user {{ u.username }}?')">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3" title="Delete User"><i class="fa-solid fa-trash me-1"></i>Delete</button>
+                        </form>
                     {% endif %}
                 </div>
             </div>
