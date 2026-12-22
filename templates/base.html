@@ -1,13 +1,10 @@
-{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}FoodBridge AI{% endblock %}</title>
-    <link rel="icon" type="image/jpeg" href="{% static 'images/logo.jpg' %}">
-    <link rel="shortcut icon" type="image/jpeg" href="{% static 'images/logo.jpg' %}">
-    <link rel="apple-touch-icon" href="{% static 'images/logo.jpg' %}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23fbbf24' d='M32 58V28M32 28C20 28 10 20 10 8c12 0 22 8 22 20zm0 0c12 0 22-8 22-20-12 0-22 8-22 20z' stroke='%23dc2626' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,9 +43,8 @@
                     <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
-            <a class="navbar-brand fw-bold text-gradient mb-0 me-auto me-lg-3 d-inline-flex align-items-center" href="/">
-                <img src="{% static 'images/logo.jpg' %}" alt="FoodBridge AI" width="32" height="32" class="rounded-circle me-2 shadow-sm" style="object-fit: cover; border: 1.5px solid rgba(251, 191, 36, 0.7);">
-                FoodBridge AI
+            <a class="navbar-brand fw-bold text-gradient mb-0 me-auto me-lg-3" href="/">
+                <i class="fa-solid fa-seedling me-1 me-sm-2 text-warning"></i>FoodBridge AI
             </a>
 
             <!-- Always-accessible single-row utility controls -->
