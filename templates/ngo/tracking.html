@@ -207,12 +207,20 @@
                             <i class="fa-solid fa-check small"></i>
                         </div>
                         <div>
-                            <h6 class="fw-bold mb-1">1. Volunteer Assigned</h6>
-                            {% if delivery %}
-                                <p class="text-muted small mb-0">{{ delivery.assigned_at|date:"M d, H:i" }}</p>
-                                <span class="badge bg-light text-dark border rounded-pill mt-1">{{ vol_name }}</span>
+                            {% if donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+                                <h6 class="fw-bold mb-1">1. Donor Self-Transport</h6>
+                                <p class="text-muted small mb-0">Donor <strong>{{ donation.donor.username }}</strong> will deliver directly to you.</p>
+                            {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+                                <h6 class="fw-bold mb-1">1. Self-Collection Scheduled</h6>
+                                <p class="text-muted small mb-0">Collect directly from Donor <strong>{{ donation.donor.username }}</strong>.</p>
                             {% else %}
-                                <p class="text-muted small mb-0">Waiting for volunteer</p>
+                                <h6 class="fw-bold mb-1">1. Volunteer Assigned</h6>
+                                {% if delivery %}
+                                    <p class="text-muted small mb-0">{{ delivery.assigned_at|date:"M d, H:i" }}</p>
+                                    <span class="badge bg-light text-dark border rounded-pill mt-1">{{ vol_name }}</span>
+                                {% else %}
+                                    <p class="text-muted small mb-0">Waiting for volunteer</p>
+                                {% endif %}
                             {% endif %}
                         </div>
                     </div>
@@ -286,6 +294,21 @@
                     {% endif %}
                 </div>
             </div>
+        </div>
+        {% elif donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+        <div class="alert alert-info border-0 rounded-4 shadow-sm p-4">
+            <i class="fa-solid fa-truck-fast fs-4 text-primary mb-2 d-block"></i>
+            <h6 class="fw-bold">Donor Self-Transport</h6>
+            <p class="small text-muted mb-1">Donor <strong>{{ donation.donor.username }}</strong> is transporting this food directly to you. No volunteer is needed.</p>
+            {% if donation.donor.phone_number %}
+                <a href="tel:{{ donation.donor.phone_number }}" class="btn btn-sm btn-outline-primary rounded-pill mt-2"><i class="fa-solid fa-phone me-1"></i>Call Donor ({{ donation.donor.phone_number }})</a>
+            {% endif %}
+        </div>
+        {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+        <div class="alert alert-success border-0 rounded-4 shadow-sm p-4">
+            <i class="fa-solid fa-person-walking fs-4 text-success mb-2 d-block"></i>
+            <h6 class="fw-bold">Recipient Self-Collection</h6>
+            <p class="small text-muted mb-0">Visit the Donor's pickup location and scan their handover QR code to confirm collection. No volunteer is needed.</p>
         </div>
         {% else %}
         <div class="alert alert-warning border-0 rounded-4 shadow-sm p-4">
