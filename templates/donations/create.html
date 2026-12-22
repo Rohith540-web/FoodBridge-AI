@@ -406,4 +406,27 @@
         }
     });
 </script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/dark.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const dtIds = ['#id_preparation_time', '#id_pickup_deadline', '#id_available_pickup_time'];
+        dtIds.forEach(function(sel) {
+            const el = document.querySelector(sel);
+            if (!el || typeof flatpickr === 'undefined') return;
+            el.setAttribute('type', 'text');
+            flatpickr(el, {
+                enableTime: true,
+                time_24hr: false,
+                dateFormat: 'Y-m-d\\TH:i',
+                altInput: true,
+                altFormat: 'd-m-Y h:i K',
+                altInputClass: 'form-control',
+                allowInput: true,
+                placeholder: 'Select date & time (AM/PM)'
+            });
+        });
+    });
+</script>
 {% endblock %}
