@@ -380,10 +380,27 @@
                 const startLat = parseFloat(latEl && latEl.value ? latEl.value : '13.0827') || 13.0827;
                 const startLng = parseFloat(lngEl && lngEl.value ? lngEl.value : '80.2707') || 80.2707;
                 if (!acceptMap) {
-                    acceptMap = L.map('acceptReceivingMap').setView([startLat, startLng], 14);
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    const streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri — Street Map'
+                    });
+                    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: 'Tiles &copy; Esri — Satellite'
+                    });
+                    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '&copy; OpenStreetMap'
-                    }).addTo(acceptMap);
+                    });
+
+                    acceptMap = L.map('acceptReceivingMap', {
+                        center: [startLat, startLng],
+                        zoom: 14,
+                        layers: [streetLayer]
+                    });
+                    L.control.layers({
+                        'Street Map': streetLayer,
+                        'Satellite': satelliteLayer,
+                        'OpenStreetMap': osmLayer
+                    }, null, { position: 'topright' }).addTo(acceptMap);
+
                     acceptMarker = L.marker([startLat, startLng], { draggable: true }).addTo(acceptMap);
                     acceptMarker.on('dragend', function() {
                         const p = acceptMarker.getLatLng();
