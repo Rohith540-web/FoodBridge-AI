@@ -413,23 +413,35 @@ def confirm_pickup(request, donation_id):
 
 @login_required
 def ngo_track_volunteer(request, donation_id):
-    if request.user.role != 'NGO':
-        return redirect('dashboard_home')
-
     donation = get_object_or_404(Donation, id=donation_id)
-    reservation = get_object_or_404(Reservation, donation=donation, ngo=request.user)
+    is_admin = request.user.is_superuser or request.user.is_staff or request.user.role == 'ADMIN'
+    is_donor_owner = (request.user.id == donation.donor_id)
+
+    if is_admin or is_donor_owner:
+        reservation = Reservation.objects.filter(donation=donation).first()
+        ngo_user = reservation.ngo if reservation else None
+    elif request.user.role == 'NGO':
+        reservation = get_object_or_404(Reservation, donation=donation, ngo=request.user)
+        ngo_user = request.user
+    else:
+        return redirect('dashboard_home')
 
     delivery = getattr(donation, 'delivery', None)
 
     donor_lat = donation.get_latitude
     donor_lng = donation.get_longitude
 
-    ngo_lat = request.user.latitude or 13.0827
-    ngo_lng = request.user.longitude or 80.2707
-    if hasattr(request.user, 'ngo_profile') and request.user.ngo_profile.organization_name:
-        ngo_name = request.user.ngo_profile.organization_name
+    if ngo_user:
+        ngo_lat = ngo_user.latitude or 13.0827
+        ngo_lng = ngo_user.longitude or 80.2707
+        if hasattr(ngo_user, 'ngo_profile') and ngo_user.ngo_profile.organization_name:
+            ngo_name = ngo_user.ngo_profile.organization_name
+        else:
+            ngo_name = ngo_user.username
     else:
-        ngo_name = request.user.username
+        ngo_lat = 13.0827
+        ngo_lng = 80.2707
+        ngo_name = 'Recipient Location Pending'
 
     vol_lat = 13.0280
     vol_lng = 80.0163
