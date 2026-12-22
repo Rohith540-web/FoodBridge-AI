@@ -126,57 +126,57 @@
 <div class="row g-4">
     <!-- Map Area -->
     <div class="col-lg-8" data-aos="fade-up">
-        <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden">
-            <div class="card-body p-0">
-                <div class="tracking-map-container">
-                    <!-- Top HUD Bar -->
-                    <div class="map-hud-overlay">
-                        <div class="map-hud-card p-3">
-                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-                                <div class="d-flex align-items-center gap-3">
-                                    <span class="badge {% if donation.status == 'DELIVERED' %}bg-success{% else %}bg-primary{% endif %} rounded-pill px-3 py-2 badge-live-pulse">
-                                        <span class="badge-live-dot"></span>
-                                        {% if donation.status == 'DELIVERED' %}
-                                            DELIVERED TO RECIPIENT
-                                        {% elif donation.status == 'COLLECTED' %}
-                                            COLLECTED BY RECIPIENT
-                                        {% elif donation.status == 'IN_TRANSIT' or donation.status == 'PICKED_UP' or donation.status == 'OUT_FOR_DELIVERY' %}
-                                            IN TRANSIT TO YOUR LOCATION
-                                        {% elif donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
-                                            DONOR SELF-TRANSPORT
-                                        {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
-                                            SELF-COLLECTION
-                                        {% else %}
-                                            VOLUNTEER ASSIGNED
-                                        {% endif %}
-                                    </span>
-                                    <div>
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">ESTIMATED ARRIVAL</small>
-                                        <strong class="fs-5 text-dark" id="hudEta">{% if donation.status == 'DELIVERED' %}Delivered{% else %}10 mins{% endif %}</strong>
-                                    </div>
-                                    <div class="vr mx-1 d-none d-sm-block"></div>
-                                    <div class="d-none d-sm-block">
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">DISTANCE</small>
-                                        <strong class="text-dark" id="hudDistance">{% if donation.status == 'DELIVERED' %}0.0 km{% else %}3.1 km{% endif %}</strong>
-                                    </div>
-                                    <div class="vr mx-1 d-none d-md-block"></div>
-                                    <div class="d-none d-md-block">
-                                        <small class="text-muted d-block" style="font-size: 0.75rem;">LIVE GPS</small>
-                                        <small class="text-muted font-monospace" id="hudCoords">{{ vol_lat|floatformat:4 }}, {{ vol_lng|floatformat:4 }}</small>
-                                    </div>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="recenterMap()" title="Recenter Map">
-                                        <i class="fa-solid fa-crosshairs me-1"></i>Recenter
-                                    </button>
-                                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="simToggleBtn" onclick="toggleSimulation()">
-                                        <i class="fa-solid fa-pause me-1"></i>Pause
-                                    </button>
-                                </div>
-                            </div>
+        <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden" id="trackingMapCard">
+            <!-- Clean Top HUD Header (above map — zero overlap) -->
+            <div class="card-header border-bottom p-3" style="background: inherit;">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center flex-wrap gap-2 gap-sm-3">
+                        <span class="badge {% if donation.status == 'DELIVERED' %}bg-success{% else %}bg-primary{% endif %} rounded-pill px-3 py-2 badge-live-pulse">
+                            <span class="badge-live-dot"></span>
+                            {% if donation.status == 'DELIVERED' %}
+                                DELIVERED TO RECIPIENT
+                            {% elif donation.status == 'COLLECTED' %}
+                                COLLECTED BY RECIPIENT
+                            {% elif donation.status == 'IN_TRANSIT' or donation.status == 'PICKED_UP' or donation.status == 'OUT_FOR_DELIVERY' %}
+                                IN TRANSIT TO YOUR LOCATION
+                            {% elif donation.delivery_method == 'DONOR_SELF_TRANSPORT' %}
+                                DONOR SELF-TRANSPORT
+                            {% elif donation.delivery_method == 'RECIPIENT_SELF_COLLECTION' %}
+                                SELF-COLLECTION
+                            {% else %}
+                                VOLUNTEER ASSIGNED
+                            {% endif %}
+                        </span>
+                        <div>
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">ESTIMATED ARRIVAL</small>
+                            <strong class="fs-6" id="hudEta">{% if donation.status == 'DELIVERED' %}Delivered{% else %}10 mins{% endif %}</strong>
+                        </div>
+                        <div class="vr mx-1 d-none d-sm-block"></div>
+                        <div class="d-none d-sm-block">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">DISTANCE</small>
+                            <strong id="hudDistance">{% if donation.status == 'DELIVERED' %}0.0 km{% else %}3.1 km{% endif %}</strong>
+                        </div>
+                        <div class="vr mx-1 d-none d-md-block"></div>
+                        <div class="d-none d-md-block">
+                            <small class="text-muted d-block" style="font-size: 0.7rem;">LIVE GPS</small>
+                            <small class="text-muted font-monospace" id="hudCoords">{{ vol_lat|floatformat:4 }}, {{ vol_lng|floatformat:4 }}</small>
                         </div>
                     </div>
-
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" onclick="recenterMap()" title="Recenter Map">
+                            <i class="fa-solid fa-crosshairs me-1"></i>Recenter
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="simToggleBtn" onclick="toggleSimulation()">
+                            <i class="fa-solid fa-pause me-1"></i>Pause
+                        </button>
+                        <button type="button" class="btn btn-sm btn-gold-shiny rounded-pill fw-bold" id="fullScreenMapBtn" onclick="toggleFullScreenMap()">
+                            <i class="fa-solid fa-expand me-1"></i>Full Screen
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="tracking-map-container" style="position: relative;">
                     <!-- Leaflet Interactive Map -->
                     <div id="ngoTrackingMap"></div>
 
@@ -322,6 +322,47 @@
 {% endblock %}
 
 {% block extra_js %}
+<style>
+    #trackingMapCard.map-fullscreen-active {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        z-index: 2050 !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        display: flex;
+        flex-direction: column;
+    }
+    #trackingMapCard.map-fullscreen-active .card-body,
+    #trackingMapCard.map-fullscreen-active .tracking-map-container,
+    #trackingMapCard.map-fullscreen-active #ngoTrackingMap {
+        flex: 1 1 auto;
+        height: 100% !important;
+        min-height: 0 !important;
+    }
+</style>
+<script>
+    function toggleFullScreenMap() {
+        const card = document.getElementById('trackingMapCard');
+        const btn = document.getElementById('fullScreenMapBtn');
+        if (!card) return;
+        const active = card.classList.toggle('map-fullscreen-active');
+        if (btn) {
+            btn.innerHTML = active
+                ? '<i class="fa-solid fa-compress me-1"></i>Exit Full Screen'
+                : '<i class="fa-solid fa-expand me-1"></i>Full Screen';
+        }
+        setTimeout(function() {
+            if (typeof map !== 'undefined' && map && map.invalidateSize) {
+                map.invalidateSize();
+            } else if (window.ngoMap && window.ngoMap.invalidateSize) {
+                window.ngoMap.invalidateSize();
+            }
+            window.dispatchEvent(new Event('resize'));
+        }, 120);
+    }
+</script>
 <script>
     const DONOR_COORDS = [{{ donor_lat }}, {{ donor_lng }}];
     const NGO_COORDS = [{{ ngo_lat }}, {{ ngo_lng }}];
