@@ -183,19 +183,34 @@
                 </div>
             </div>
             
-            {% if user.is_authenticated and user.is_superuser or user.is_authenticated and user.id == donation.donor_id or user.is_authenticated and donation.reservation and user.id == donation.reservation.ngo_id or user.is_authenticated and donation.delivery and donation.delivery.volunteer_id == user.id %}
-            <div class="card border-0 shadow-sm rounded-4 mb-3 text-center p-4">
-                <h5 class="fw-bold mb-1 text-dark"><i class="fa-solid fa-qrcode text-primary me-2"></i>Handover Verification QR</h5>
-                <p class="text-muted small mb-3">Official QR token for physical pickup and delivery handover verification.</p>
-                <div class="bg-white p-2 d-inline-block rounded-3 border shadow-sm mx-auto mb-3">
-                    <img src="{% url 'serve_qr_code' donation.id %}" alt="QR Code" class="img-fluid rounded" style="width: 160px; height: 160px; object-fit: contain;" onerror="this.onerror=null; this.src='/donations/qr-code/{{ donation.id }}/';">
+            {% if user.is_authenticated %}
+                {% if user.id == donation.donor_id and donation.status != 'FOOD_COLLECTED' and donation.status != 'OUT_FOR_DELIVERY' and donation.status != 'PICKED_UP' and donation.status != 'IN_TRANSIT' and donation.status != 'DELIVERED' and donation.status != 'COLLECTED' %}
+                <div class="card border-0 shadow-sm rounded-4 mb-3 text-center p-4">
+                    <h5 class="fw-bold mb-1 text-dark"><i class="fa-solid fa-qrcode text-primary me-2"></i>Donor Handover QR</h5>
+                    <p class="text-muted small mb-3">Show this QR only to your assigned Volunteer or collecting Food Recipient in person.</p>
+                    <div class="bg-white p-2 d-inline-block rounded-3 border shadow-sm mx-auto mb-3">
+                        <img src="{% url 'serve_qr_code' donation.id %}" alt="QR Code" class="img-fluid rounded" style="width: 160px; height: 160px; object-fit: contain;" onerror="this.onerror=null; this.src='/donations/qr-code/{{ donation.id }}/';">
+                    </div>
+                    <div>
+                        <a href="{% url 'serve_qr_code' donation.id %}" download="QR_{{ donation.food_name }}.png" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                            <i class="fa-solid fa-download me-2"></i>Download QR Code
+                        </a>
+                    </div>
                 </div>
-                <div>
-                    <a href="{% url 'serve_qr_code' donation.id %}" download="QR_{{ donation.food_name }}.png" class="btn btn-outline-primary btn-sm rounded-pill px-4">
-                        <i class="fa-solid fa-download me-2"></i>Download QR Code
-                    </a>
+                {% elif donation.delivery and donation.delivery.volunteer_id == user.id and donation.status in 'FOOD_COLLECTED,OUT_FOR_DELIVERY,PICKED_UP,IN_TRANSIT' %}
+                <div class="card border-0 shadow-sm rounded-4 mb-3 text-center p-4">
+                    <h5 class="fw-bold mb-1 text-dark"><i class="fa-solid fa-qrcode text-success me-2"></i>Volunteer Delivery QR</h5>
+                    <p class="text-muted small mb-3">Show this QR only to the matched Food Recipient in person to confirm delivery.</p>
+                    <div class="bg-white p-2 d-inline-block rounded-3 border shadow-sm mx-auto mb-3">
+                        <img src="{% url 'serve_qr_code' donation.id %}" alt="QR Code" class="img-fluid rounded" style="width: 160px; height: 160px; object-fit: contain;" onerror="this.onerror=null; this.src='/donations/qr-code/{{ donation.id }}/';">
+                    </div>
+                    <div>
+                        <a href="{% url 'serve_qr_code' donation.id %}" download="Delivery_QR_{{ donation.food_name }}.png" class="btn btn-outline-success btn-sm rounded-pill px-4">
+                            <i class="fa-solid fa-download me-2"></i>Download Delivery QR
+                        </a>
+                    </div>
                 </div>
-            </div>
+                {% endif %}
             {% endif %}
 
             <!-- Bottom "Accept It" Action (with Warning & Verification Modal) -->
