@@ -372,6 +372,22 @@ def admin_user_action(request, user_id, action):
             title=f"[UNVERIFIED • {role_label.upper()}] Verification Revoked (View-Only Mode)",
             message=f"A System Admin has removed verification from your {role_label} account. You can still log in and view pages, but {role_lock_msg.get(target_user.role, 'starting or controlling actions is paused.')} Click Reply to contact an Admin if you have questions."
         )
+    elif action == 'request_info':
+        from notifications.models import Notification
+        if request.method == 'POST':
+            note = (request.POST.get('note') or '').strip()
+            if not note:
+                messages.error(request, "Please specify what profile information is missing.")
+            else:
+                role_label = target_user.get_role_display()
+                Notification.objects.create(
+                    user=target_user,
+                    title=f"[ACTION REQUIRED • {role_label.upper()}] Missing Profile Information",
+                    message=f"Admin Review: Please update your {role_label} profile before verification. Missing / Required: {note} | Open My Profile to complete it and click Reply if you have questions."
+                )
+                messages.info(request, f"Missing information request sent to '{target_user.username}'.")
+        else:
+            messages.error(request, "Request info action requires POST.")
     elif action == 'make_admin':
         messages.error(request, "Direct role promotion is disabled for security. Use '+ Add Admin' with an allowlisted email.")
     elif action == 'suspend':

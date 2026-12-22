@@ -110,61 +110,9 @@
 
                 <td class="pe-4 py-3 text-end">
                     <div class="d-flex justify-content-end gap-2 align-items-center">
-                        {% if u.role == 'NGO' and u.ngo_profile %}
-                            {% if not u.ngo_profile.is_verified %}
-                            <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Organisation">
-                                    <i class="fa-solid fa-certificate me-1"></i>Verify
-                                </button>
-                            </form>
-                            {% else %}
-                            <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
-                                    <i class="fa-solid fa-xmark me-1"></i>Unverify
-                                </button>
-                            </form>
-                            {% endif %}
-                        {% elif u.role == 'DONOR' and u.donor_profile %}
-                            {% if not u.donor_profile.is_verified %}
-                            <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Donor">
-                                    <i class="fa-solid fa-certificate me-1"></i>Verify
-                                </button>
-                            </form>
-                            {% else %}
-                            <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
-                                    <i class="fa-solid fa-xmark me-1"></i>Unverify
-                                </button>
-                            </form>
-                            {% endif %}
-                        {% elif u.role == 'VOLUNTEER' and u.volunteer_profile %}
-                            {% if not u.volunteer_profile.is_verified %}
-                            <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-2" title="Verify Volunteer">
-                                    <i class="fa-solid fa-certificate me-1"></i>Verify
-                                </button>
-                            </form>
-                            {% else %}
-                            <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
-                                {% csrf_token %}
-                                <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-2" title="Revoke Verification">
-                                    <i class="fa-solid fa-xmark me-1"></i>Unverify
-                                </button>
-                            </form>
-                            {% endif %}
-                        {% endif %}
+                        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" data-bs-toggle="modal" data-bs-target="#userDetailsModal-{{ u.id }}" title="Review Full Profile Before Verifying">
+                            <i class="fa-solid fa-id-card me-1"></i>View Details
+                        </button>
 
                         {% if u.id == request.user.id %}
                             <span class="badge bg-warning text-dark rounded-pill px-3 py-2">You (Active Admin)</span>
@@ -208,3 +156,127 @@
         </tbody>
     </table>
 </div>
+
+{% for u in users %}
+<!-- Complete User Details & Verification Modal -->
+<div class="modal fade" id="userDetailsModal-{{ u.id }}" tabindex="-1" aria-labelledby="userDetailsModalLabel-{{ u.id }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg">
+            <div class="modal-header border-bottom">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="userDetailsModalLabel-{{ u.id }}">
+                        <i class="fa-solid fa-id-card text-warning me-2"></i>{{ u.get_full_name|default:u.username }}
+                        <span class="badge bg-{{ role_color }} bg-opacity-10 text-{{ role_color }} border rounded-pill ms-2" style="font-size:0.7rem;">{{ u.get_role_display }}</span>
+                    </h5>
+                    <small class="text-muted">@{{ u.username }} &bull; Joined {{ u.date_joined|date:"M d, Y" }}</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3 small mb-3">
+                    <div class="col-sm-6">
+                        <span class="text-muted d-block">Email</span>
+                        <strong>{{ u.email|default:"Missing" }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-muted d-block">Phone Number</span>
+                        <strong>{{ u.phone_number|default:"Not provided" }}</strong>
+                    </div>
+                    <div class="col-sm-8">
+                        <span class="text-muted d-block">Address</span>
+                        <strong>{{ u.address|default:"Not provided" }}</strong>
+                    </div>
+                    <div class="col-sm-4">
+                        <span class="text-muted d-block">GPS Coordinates</span>
+                        <strong class="font-monospace">{% if u.latitude and u.longitude %}{{ u.latitude|floatformat:4 }}, {{ u.longitude|floatformat:4 }}{% else %}Not set{% endif %}</strong>
+                    </div>
+
+                    {% if u.role == 'DONOR' and u.donor_profile %}
+                    <div class="col-12 pt-2 border-top"><h6 class="fw-bold mb-0 text-primary">Donor Profile Details</h6></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Organisation / Kitchen</span><strong>{{ u.donor_profile.organization_name|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Donor Type</span><strong>{{ u.donor_profile.donor_type|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Food Safety License</span><strong>{{ u.donor_profile.food_safety_license|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Contact Details</span><strong>{{ u.donor_profile.contact_details|default:"Not provided" }}</strong></div>
+                    {% elif u.role == 'NGO' and u.ngo_profile %}
+                    <div class="col-12 pt-2 border-top"><h6 class="fw-bold mb-0 text-success">Food Recipient Profile Details</h6></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Organisation Name</span><strong>{{ u.ngo_profile.organization_name|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Recipient Category</span><strong>{{ u.ngo_profile.get_recipient_type_display }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Registration Number</span><strong>{{ u.ngo_profile.registration_number|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Beneficiaries</span><strong>{{ u.ngo_profile.num_beneficiaries|default:"0" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Service Area</span><strong>{{ u.ngo_profile.service_area|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6"><span class="text-muted d-block">Contact Person</span><strong>{{ u.ngo_profile.contact_person|default:"Not provided" }}</strong></div>
+                    {% elif u.role == 'VOLUNTEER' and u.volunteer_profile %}
+                    <div class="col-12 pt-2 border-top"><h6 class="fw-bold mb-0 text-warning">Volunteer Profile Details</h6></div>
+                    <div class="col-sm-4"><span class="text-muted d-block">Vehicle Type</span><strong>{{ u.volunteer_profile.vehicle_type|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-4"><span class="text-muted d-block">Trust Score</span><strong>{{ u.volunteer_profile.trust_score }}%</strong></div>
+                    <div class="col-sm-4"><span class="text-muted d-block">Deliveries</span><strong>{{ u.volunteer_profile.successful_deliveries }}</strong></div>
+                    {% endif %}
+                </div>
+
+                <!-- Request Missing Info Form -->
+                <form action="{% url 'admin_user_action' u.id 'request_info' %}" method="post" class="border rounded-3 p-3 mb-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                    <label class="form-label small fw-bold mb-1">
+                        <i class="fa-solid fa-comment-dots text-warning me-1"></i>Missing Information? Notify User:
+                    </label>
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="note" class="form-control" placeholder="e.g. Please add phone number / license / address in Profile" required>
+                        <button type="submit" class="btn btn-outline-warning fw-bold px-3">
+                            <i class="fa-solid fa-paper-plane me-1"></i>Send Notice
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top d-flex justify-content-between flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                <div class="d-flex gap-2">
+                    {% if u.role == 'NGO' and u.ngo_profile %}
+                        {% if not u.ngo_profile.is_verified %}
+                        <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
+                            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
+                        </form>
+                        {% else %}
+                        <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'ngos' }}">
+                            <button type="submit" class="btn btn-outline-secondary rounded-pill px-4"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
+                        </form>
+                        {% endif %}
+                    {% elif u.role == 'DONOR' and u.donor_profile %}
+                        {% if not u.donor_profile.is_verified %}
+                        <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
+                        </form>
+                        {% else %}
+                        <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'donors' }}">
+                            <button type="submit" class="btn btn-outline-secondary rounded-pill px-4"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
+                        </form>
+                        {% endif %}
+                    {% elif u.role == 'VOLUNTEER' and u.volunteer_profile %}
+                        {% if not u.volunteer_profile.is_verified %}
+                        <form action="{% url 'admin_user_action' u.id 'verify' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
+                            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold"><i class="fa-solid fa-certificate me-1"></i>Verify Account</button>
+                        </form>
+                        {% else %}
+                        <form action="{% url 'admin_user_action' u.id 'unverify' %}" method="post" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab_name|default:'volunteers' }}">
+                            <button type="submit" class="btn btn-outline-secondary rounded-pill px-4"><i class="fa-solid fa-xmark me-1"></i>Unverify</button>
+                        </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
