@@ -4,7 +4,7 @@ from .models import Notification
 def classify_notification(notif):
     """Assigns category tag, icon class, and Bootstrap color for rich UI display."""
     text = f"{notif.title} {notif.message}".lower()
-    if any(k in text for k in ('intervention', 'at risk', 'problem', 'issue', 'cancel', 'reject', 'expired', 'suspend', 'blocked')):
+    if any(k in text for k in ('urgent alert', 'verification needed', 'new registration', 'unverified', 'pending verification', 'revoked', 'intervention', 'at risk', 'problem', 'issue', 'cancel', 'reject', 'expired', 'suspend', 'blocked')):
         return {'category': 'ALERT', 'label': 'Alert', 'icon': 'fa-triangle-exclamation', 'color': 'danger'}
     if any(k in text for k in ('reward', 'points', 'verified', 'approved', 'delivered', 'collected', 'completed', 'welcome')):
         return {'category': 'SUCCESS', 'label': 'Success', 'icon': 'fa-circle-check', 'color': 'success'}
