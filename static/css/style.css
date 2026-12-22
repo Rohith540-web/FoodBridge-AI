@@ -1256,6 +1256,23 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
     color: #1c1917 !important;
 }
 
+/* Mobile navbar dropdown: always drop cleanly full-width below the single-row header */
+@media (max-width: 991.98px) {
+    .glass-nav .navbar-collapse {
+        position: absolute;
+        top: 100%;
+        left: 10px;
+        right: 10px;
+        margin-top: 6px;
+        max-height: 75vh;
+        overflow-y: auto;
+        z-index: 1050;
+    }
+    .glass-nav .navbar-collapse .navbar-nav {
+        width: 100%;
+    }
+}
+
 /* Light Mode: Improve yellow stat contrast on white strip */
 [data-theme="light"] .text-warning {
     color: #b45309 !important;
