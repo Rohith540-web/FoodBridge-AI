@@ -293,15 +293,16 @@
 
                     <div class="mb-3">
                         <label class="form-label small fw-semibold"><i class="fa-solid fa-location-dot text-danger me-1"></i>Receiving Location for This Donation</label>
-                        <div class="input-group input-group-sm mb-1">
-                            <input type="text" id="customReceivingLocation" class="form-control" value="{{ user.address|default:'' }}" placeholder="Enter receiving address (or tap GPS button)">
-                            <button type="button" class="btn btn-outline-primary fw-semibold" id="useAcceptLiveLocationBtn" title="Use Current GPS Location">
-                                <i class="fa-solid fa-location-crosshairs me-1"></i>GPS
+                        <div class="input-group input-group-sm mb-2">
+                            <input type="text" id="customReceivingLocation" class="form-control" value="{{ user.address|default:'' }}" placeholder="Enter receiving address or tap Use Live Location">
+                            <button type="button" class="btn btn-outline-primary fw-semibold" id="useAcceptLiveLocationBtn" title="Use Current Live Location">
+                                <i class="fa-solid fa-location-crosshairs me-1"></i>Use Live Location
                             </button>
                         </div>
-                        <small class="text-muted" id="acceptLocationStatus">Defaults to your registered address. Change this if you want food delivered elsewhere for this order.</small>
-                        <input type="hidden" id="acceptLiveLat" value="">
-                        <input type="hidden" id="acceptLiveLng" value="">
+                        <div id="acceptReceivingMap" class="rounded-3 overflow-hidden border shadow-sm mb-1" style="height: 200px; width: 100%; z-index: 1;"></div>
+                        <small class="text-muted d-block" id="acceptLocationStatus">Defaults to your registered address. Tap map, drag pin, or use live location to change drop-off for this order.</small>
+                        <input type="hidden" id="acceptLiveLat" value="{{ user.latitude|default:'13.0827' }}">
+                        <input type="hidden" id="acceptLiveLng" value="{{ user.longitude|default:'80.2707' }}">
                     </div>
 
                     <div class="mb-3">
@@ -340,18 +341,70 @@
         const formEl = document.getElementById('verifyAcceptForm');
         const notesEl = document.getElementById('acceptNotesField');
 
+        const modalEl = document.getElementById('acceptWarningModal');
+        let acceptMap = null;
+        let acceptMarker = null;
+
+        function reverseGeocode(lat, lng) {
+            if (statusEl) statusEl.textContent = 'Looking up street address...';
+            fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lng)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (data && data.display_name && locInput) {
+                        locInput.value = data.display_name;
+                        if (statusEl) statusEl.textContent = 'Location updated: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+                    } else if (locInput) {
+                        locInput.value = 'Live GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+                        if (statusEl) statusEl.textContent = 'Coordinates saved: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+                    }
+                })
+                .catch(function() {
+                    if (locInput) locInput.value = 'Live GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+                    if (statusEl) statusEl.textContent = 'Coordinates saved: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
+                });
+        }
+
+        function setAcceptPin(lat, lng) {
+            if (latEl) latEl.value = lat.toFixed(5);
+            if (lngEl) lngEl.value = lng.toFixed(5);
+            if (acceptMap && acceptMarker) {
+                acceptMarker.setLatLng([lat, lng]);
+                acceptMap.setView([lat, lng], 15);
+            }
+            reverseGeocode(lat, lng);
+        }
+
+        if (modalEl) {
+            modalEl.addEventListener('shown.bs.modal', function() {
+                if (typeof L === 'undefined') return;
+                const startLat = parseFloat(latEl && latEl.value ? latEl.value : '13.0827') || 13.0827;
+                const startLng = parseFloat(lngEl && lngEl.value ? lngEl.value : '80.2707') || 80.2707;
+                if (!acceptMap) {
+                    acceptMap = L.map('acceptReceivingMap').setView([startLat, startLng], 14);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '&copy; OpenStreetMap'
+                    }).addTo(acceptMap);
+                    acceptMarker = L.marker([startLat, startLng], { draggable: true }).addTo(acceptMap);
+                    acceptMarker.on('dragend', function() {
+                        const p = acceptMarker.getLatLng();
+                        setAcceptPin(p.lat, p.lng);
+                    });
+                    acceptMap.on('click', function(e) {
+                        setAcceptPin(e.latlng.lat, e.latlng.lng);
+                    });
+                } else {
+                    acceptMap.invalidateSize();
+                }
+            });
+        }
+
         if (gpsBtn && navigator.geolocation) {
             gpsBtn.addEventListener('click', function() {
-                if (statusEl) statusEl.textContent = 'Detecting your current GPS location...';
+                if (statusEl) statusEl.textContent = 'Detecting your current live location...';
                 navigator.geolocation.getCurrentPosition(function(pos) {
-                    const lat = pos.coords.latitude.toFixed(5);
-                    const lng = pos.coords.longitude.toFixed(5);
-                    if (latEl) latEl.value = lat;
-                    if (lngEl) lngEl.value = lng;
-                    if (locInput) locInput.value = 'Live GPS: ' + lat + ', ' + lng;
-                    if (statusEl) statusEl.textContent = 'Current GPS location captured for this delivery.';
+                    setAcceptPin(pos.coords.latitude, pos.coords.longitude);
                 }, function() {
-                    if (statusEl) statusEl.textContent = 'Could not detect GPS. Please type the receiving address manually.';
+                    if (statusEl) statusEl.textContent = 'Could not detect GPS. Tap the map or type the receiving address.';
                 }, { enableHighAccuracy: true, timeout: 10000 });
             });
         }
