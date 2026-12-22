@@ -169,6 +169,95 @@
                     </div>
                 </div>
             </div>
+
+            {% if user.is_authenticated and donation.reservation and donation.reservation.ngo %}
+                {% if user.id == donation.donor_id or user.is_superuser or donation.delivery and donation.delivery.volunteer_id == user.id %}
+                <!-- Complete Food Recipient Details (Authorized Only) -->
+                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                            <h5 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-hands-holding-child text-success me-2"></i>Food Recipient Details</h5>
+                            {% if donation.reservation.ngo.ngo_profile and donation.reservation.ngo.ngo_profile.is_verified %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1"><i class="fa-solid fa-circle-check me-1"></i>Verified Recipient</span>
+                            {% endif %}
+                        </div>
+                        <div class="row g-2 small">
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Organisation / Recipient</span>
+                                <strong class="text-dark">{{ donation.reservation.ngo.ngo_profile.organization_name|default:donation.reservation.ngo.username }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Contact Person</span>
+                                <strong class="text-dark">{{ donation.reservation.ngo.get_full_name|default:donation.reservation.ngo.username }}</strong>
+                            </div>
+                            {% if donation.reservation.ngo.ngo_profile %}
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Recipient Category</span>
+                                <span class="badge bg-success bg-opacity-10 text-success rounded-pill">{{ donation.reservation.ngo.ngo_profile.get_recipient_type_display }}</span>
+                            </div>
+                            {% endif %}
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Phone Number</span>
+                                {% if donation.reservation.ngo.phone_number %}
+                                    <a href="tel:{{ donation.reservation.ngo.phone_number }}" class="fw-bold text-success text-decoration-none"><i class="fa-solid fa-phone me-1"></i>{{ donation.reservation.ngo.phone_number }}</a>
+                                {% else %}
+                                    <strong class="text-muted">Not provided</strong>
+                                {% endif %}
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Email</span>
+                                <strong class="text-dark text-truncate d-block">{{ donation.reservation.ngo.email }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Registered Address</span>
+                                <strong class="text-dark">{{ donation.reservation.ngo.address|default:"Not provided" }}</strong>
+                            </div>
+                            {% if donation.reservation.notes %}
+                            <div class="col-12 pt-2 border-top">
+                                <span class="text-muted d-block">Receiving Location &amp; Notes</span>
+                                <div class="p-2 bg-light rounded-3 border text-dark">{{ donation.reservation.notes }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endif %}
+
+            {% if user.is_authenticated and donation.delivery and donation.delivery.volunteer %}
+                {% if user.id == donation.donor_id or user.is_superuser or donation.reservation and user.id == donation.reservation.ngo_id %}
+                <!-- Assigned Volunteer Details (Authorized Only) -->
+                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                    <div class="card-body p-4">
+                        <h5 class="fw-bold mb-3 text-dark"><i class="fa-solid fa-motorcycle text-warning me-2"></i>Assigned Volunteer Details</h5>
+                        <div class="row g-2 small">
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Volunteer Name</span>
+                                <strong class="text-dark">{{ donation.delivery.volunteer.get_full_name|default:donation.delivery.volunteer.username }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Phone Number</span>
+                                {% if donation.delivery.volunteer.phone_number %}
+                                    <a href="tel:{{ donation.delivery.volunteer.phone_number }}" class="fw-bold text-primary text-decoration-none"><i class="fa-solid fa-phone me-1"></i>{{ donation.delivery.volunteer.phone_number }}</a>
+                                {% else %}
+                                    <strong class="text-muted">Not provided</strong>
+                                {% endif %}
+                            </div>
+                            {% if donation.delivery.volunteer.volunteer_profile %}
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Vehicle</span>
+                                <strong class="text-dark">{{ donation.delivery.volunteer.volunteer_profile.vehicle_type|default:"Bike" }}</strong>
+                            </div>
+                            <div class="col-sm-6">
+                                <span class="text-muted d-block">Trust Score</span>
+                                <strong class="text-success">{{ donation.delivery.volunteer.volunteer_profile.trust_score }}%</strong>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endif %}
             
             <div class="card border-0 shadow-sm rounded-4 mb-3">
                 <div class="card-body p-4">
