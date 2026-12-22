@@ -292,8 +292,21 @@
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label small fw-semibold"><i class="fa-solid fa-location-dot text-danger me-1"></i>Receiving Location for This Donation</label>
+                        <div class="input-group input-group-sm mb-1">
+                            <input type="text" id="customReceivingLocation" class="form-control" value="{{ user.address|default:'' }}" placeholder="Enter receiving address (or tap GPS button)">
+                            <button type="button" class="btn btn-outline-primary fw-semibold" id="useAcceptLiveLocationBtn" title="Use Current GPS Location">
+                                <i class="fa-solid fa-location-crosshairs me-1"></i>GPS
+                            </button>
+                        </div>
+                        <small class="text-muted" id="acceptLocationStatus">Defaults to your registered address. Change this if you want food delivered elsewhere for this order.</small>
+                        <input type="hidden" id="acceptLiveLat" value="">
+                        <input type="hidden" id="acceptLiveLng" value="">
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label small fw-semibold">Receiving / Collection Notes (Optional)</label>
-                        <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="Any storage or arrival instructions for the Donor or Volunteer..."></textarea>
+                        <textarea name="notes" id="acceptNotesField" class="form-control form-control-sm" rows="2" placeholder="Any storage or arrival instructions for the Donor or Volunteer..."></textarea>
                     </div>
 
                     <div class="form-check p-3 bg-success bg-opacity-10 rounded-3 border border-success border-opacity-25">
@@ -317,6 +330,48 @@
 {% endblock %}
 
 {% block extra_js %}
+<script>
+    (function() {
+        const gpsBtn = document.getElementById('useAcceptLiveLocationBtn');
+        const locInput = document.getElementById('customReceivingLocation');
+        const statusEl = document.getElementById('acceptLocationStatus');
+        const latEl = document.getElementById('acceptLiveLat');
+        const lngEl = document.getElementById('acceptLiveLng');
+        const formEl = document.getElementById('verifyAcceptForm');
+        const notesEl = document.getElementById('acceptNotesField');
+
+        if (gpsBtn && navigator.geolocation) {
+            gpsBtn.addEventListener('click', function() {
+                if (statusEl) statusEl.textContent = 'Detecting your current GPS location...';
+                navigator.geolocation.getCurrentPosition(function(pos) {
+                    const lat = pos.coords.latitude.toFixed(5);
+                    const lng = pos.coords.longitude.toFixed(5);
+                    if (latEl) latEl.value = lat;
+                    if (lngEl) lngEl.value = lng;
+                    if (locInput) locInput.value = 'Live GPS: ' + lat + ', ' + lng;
+                    if (statusEl) statusEl.textContent = 'Current GPS location captured for this delivery.';
+                }, function() {
+                    if (statusEl) statusEl.textContent = 'Could not detect GPS. Please type the receiving address manually.';
+                }, { enableHighAccuracy: true, timeout: 10000 });
+            });
+        }
+
+        if (formEl && notesEl) {
+            formEl.addEventListener('submit', function() {
+                const loc = locInput ? locInput.value.trim() : '';
+                const lat = latEl ? latEl.value.trim() : '';
+                const lng = lngEl ? lngEl.value.trim() : '';
+                let prefix = '';
+                if (loc) {
+                    prefix = '[Receiving Location: ' + loc + (lat && lng ? ' | Maps: https://maps.google.com/?q=' + lat + ',' + lng : '') + ']';
+                }
+                if (prefix && !notesEl.value.includes('[Receiving Location:')) {
+                    notesEl.value = notesEl.value.trim() ? (prefix + ' ' + notesEl.value.trim()) : prefix;
+                }
+            });
+        }
+    })();
+</script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const query = "{{ donation.pickup_location|escapejs }}";
