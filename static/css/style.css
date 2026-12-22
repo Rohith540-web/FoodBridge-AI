@@ -1145,7 +1145,23 @@ h1, h2, h3, h4, h5, h6, .navbar-brand {
         transform: none !important;
     }
     .navbar-brand {
-        font-size: 0.96rem !important;
+        font-size: 0.9rem !important;
+        white-space: nowrap;
+        margin-right: auto !important;
+    }
+    .corner-nav-group {
+        transform: scale(0.86);
+        transform-origin: left center;
+        margin-right: 0.15rem !important;
+    }
+    #darkModeToggle {
+        width: 34px !important;
+        height: 34px !important;
+        padding: 0 !important;
+    }
+    .navbar-toggler {
+        padding: 0.2rem 0.4rem !important;
+        font-size: 0.9rem !important;
     }
     .modal-dialog {
         margin: 0.65rem;
